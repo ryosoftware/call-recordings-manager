@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish translation. The default (English) texts are in values/strings.xml. -->
+<resources>
+    <string name="app_name">Gestor de Grabaciones de Llamadas</string>
+
+    <string name="action_settings">Ajustes</string>
+    <string name="action_back">Volver</string>
+
+    <string name="recordings_title">Grabaciones</string>
+    <string name="action_refresh">Actualizar</string>
+    <string name="action_open_settings">Abrir ajustes</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_cancel">Cancelar</string>
+
+    <!-- View by contact -->
+    <string name="view_by_caller">Ver por contacto</string>
+    <string name="view_all">Ver todas las grabaciones</string>
+    <string name="callers_title">Contactos y números</string>
+    <string name="caller_latest">Última: %1$s</string>
+    <string name="caller_unknown_number">Número desconocido</string>
+
+    <!-- Settings: initial view -->
+    <string name="settings_initial_view_title">Vista inicial</string>
+    <string name="settings_initial_view_all">Todas las grabaciones</string>
+    <string name="settings_initial_view_by_caller">Por contacto o número</string>
+    <string name="settings_initial_view_description">Vista que se muestra al abrir la aplicación.</string>
+
+    <!-- Recordings list -->
+    <plurals name="recordings_count">
+        <item quantity="one">%d grabación</item>
+        <item quantity="many">%d grabaciones</item>
+        <item quantity="other">%d grabaciones</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="one">%d hora</item>
+        <item quantity="many">%d horas</item>
+        <item quantity="other">%d horas</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minutos</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <plurals name="duration_seconds">
+        <item quantity="one">%d segundo</item>
+        <item quantity="many">%d segundos</item>
+        <item quantity="other">%d segundos</item>
+    </plurals>
+    <string name="duration_join_two">%1$s y %2$s</string>
+    <string name="duration_join_three">%1$s, %2$s y %3$s</string>
+    <string name="recording_duration_pending">Calculando duración</string>
+    <string name="recording_duration_unknown">Duración desconocida</string>
+    <string name="recording_item_description">Grabación de %1$s, a las %2$s, duración %3$s</string>
+    <string name="recording_item_description_with_type">Grabación de %1$s, %4$s, a las %2$s, duración %3$s</string>
+    <string name="recording_play">Reproducir la grabación de %1$s</string>
+    <string name="recording_state_playing">Reproduciendo</string>
+    <string name="recording_state_loaded">En el reproductor</string>
+    <string name="recording_show_actions">Mostrar acciones</string>
+    <string name="recording_hide_actions">Ocultar acciones</string>
+    <string name="recording_call">Llamar a %1$s</string>
+    <string name="recording_share">Compartir la grabación de %1$s</string>
+    <string name="recording_delete">Eliminar la grabación de %1$s</string>
+    <string name="recording_select">Seleccionar</string>
+
+    <!-- Multiple selection -->
+    <plurals name="selection_count">
+        <item quantity="one">%1$d seleccionada</item>
+        <item quantity="many">%1$d seleccionadas</item>
+        <item quantity="other">%1$d seleccionadas</item>
+    </plurals>
+    <string name="selection_cancel">Cancelar la selección</string>
+    <string name="selection_delete">Eliminar la selección</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Buscar por nombre o número</string>
+    <string name="search_clear">Borrar la búsqueda</string>
+    <string name="search_no_results_title">Sin resultados</string>
+    <string name="search_no_results_message">Ninguna grabación coincide con «%1$s».</string>
+
+    <!-- Recordings states -->
+    <string name="recordings_no_directory_title">Selecciona la carpeta de grabaciones</string>
+    <string name="recordings_no_directory_message">Indica en los ajustes la carpeta donde la aplicación de grabación guarda las llamadas.</string>
+    <string name="recordings_not_found_title">La carpeta no está disponible</string>
+    <string name="recordings_not_found_message">La carpeta configurada no existe o el almacenamiento no está disponible. Comprueba la carpeta en los ajustes.</string>
+    <string name="recordings_no_permission_title">Se ha perdido el acceso a la carpeta</string>
+    <string name="recordings_no_permission_message">Vuelve a seleccionar la carpeta de grabaciones en los ajustes para conceder el acceso.</string>
+    <string name="recordings_read_error_title">No se ha podido leer la carpeta</string>
+    <string name="recordings_read_error_message">Se ha producido un error al leer los archivos. Inténtalo de nuevo.</string>
+    <string name="recordings_invalid_pattern_title">El formato de nombres no es válido</string>
+    <string name="recordings_invalid_pattern_message">Corrige el formato de los nombres de archivo en los ajustes.</string>
+    <string name="recordings_empty_title">No hay grabaciones</string>
+    <string name="recordings_empty_message">No hay archivos de audio con el formato de nombre configurado en la carpeta. Comprueba la carpeta y el formato en los ajustes.</string>
+    <string name="settings_title">Ajustes</string>
+
+    <!-- Settings: directory -->
+    <string name="settings_directory_title">Carpeta de grabaciones</string>
+    <string name="settings_directory_not_selected">No se ha seleccionado ninguna carpeta.</string>
+    <string name="settings_directory_default_hint">Por defecto, las grabaciones se guardan en /sdcard/Recordings/CallRecordings.</string>
+    <string name="settings_directory_status_accessible">Carpeta accesible</string>
+    <string name="settings_directory_status_not_found">La carpeta no existe o no está disponible.</string>
+    <string name="settings_directory_status_no_permission">Ya no hay permiso para acceder a la carpeta. Vuelve a seleccionarla.</string>
+    <string name="settings_directory_select">Seleccionar carpeta</string>
+    <string name="settings_directory_change">Cambiar carpeta</string>
+    <string name="settings_directory_picker_unavailable">No hay ninguna aplicación disponible para seleccionar carpetas.</string>
+
+    <!-- Settings: file-name pattern -->
+    <string name="settings_pattern_title">Formato de los nombres de archivo</string>
+    <string name="settings_pattern_description">Expresión regular para reconocer los archivos en el directorio seleccionado.\n\nIncluye los grupos con nombre date, time y phone para indicar las posiciones correspondientes a la fecha, hora y teléfono asociado a la grabación.\n\nNo incluyas la extensión del archivo, ya que la app seleccionará automáticamente todos los archivos de audio compatibles.</string>
+    <string name="settings_pattern_regex">Patrón (expresión regular)</string>
+    <string name="settings_pattern_date_format">Formato de la fecha de la grabación</string>
+    <string name="settings_pattern_time_format">Formato de la hora de la grabación</string>
+    <string name="settings_pattern_example">Ejemplo de nombre de archivo válido: %1$s</string>
+    <string name="settings_pattern_example_error">El patrón tiene errores. Corrígelos para ver un ejemplo.</string>
+    <string name="settings_pattern_example_unavailable">No se ha podido generar un ejemplo. Comprueba que los formatos de fecha y hora encajan con el patrón.</string>
+    <string name="settings_pattern_unsaved">Hay cambios sin guardar.</string>
+    <string name="settings_pattern_save">Guardar</string>
+
+    <string name="settings_pattern_restore">Restaurar formato inicial</string>
+
+    <!-- Pattern validation errors -->
+    <string name="pattern_error_empty">El patrón no puede estar vacío.</string>
+    <string name="pattern_error_invalid_regex">Expresión regular no válida: %1$s</string>
+    <string name="pattern_error_missing_groups">Faltan los grupos con nombre: %1$s</string>
+    <string name="pattern_error_invalid_date_format">Formato de fecha no válido: %1$s</string>
+    <string name="pattern_error_incomplete_date_format">El formato de fecha debe incluir el día, el mes y el año.</string>
+    <string name="pattern_error_invalid_time_format">Formato de hora no válido: %1$s</string>
+    <string name="pattern_error_incomplete_time_format">El formato de hora debe incluir la hora y los minutos.</string>
+
+    <!-- Haptic feedback -->
+    <string name="settings_haptics_title">Vibración</string>
+    <string name="settings_haptics_label">Vibrar al tocar</string>
+    <string name="settings_haptics_description">Vibración breve al pulsar botones y grabaciones, al mover la posición de reproducción o al llegar a otro día con el desplazamiento rápido. También depende del ajuste de vibración táctil del sistema.</string>
+
+    <!-- Settings messages -->
+    <string name="settings_message_pattern_saved">Formato guardado</string>
+    <string name="settings_message_directory_saved">Carpeta guardada</string>
+    <string name="settings_message_directory_failed">No se ha podido conservar el acceso a la carpeta.</string>
+
+    <!-- Optional permissions -->
+    <string name="permission_contacts_message">Permite el acceso a los contactos para ver el nombre y la foto de los números asociados a las grabaciones.</string>
+    <string name="permission_grant">Permitir acceso</string>
+    <string name="permission_open_app_settings">Abrir ajustes</string>
+    <string name="permission_notice_hide">Ocultar aviso</string>
+    <string name="settings_permissions_title">Permisos</string>
+    <string name="permission_contacts_title">Contactos</string>
+    <string name="permission_contacts_purpose">Busca el número en tus contactos para mostrar el nombre y la foto del contacto.</string>
+    <string name="permission_status_granted">Concedido</string>
+    <string name="permission_status_not_granted">No concedido</string>
+    <string name="permission_call_log_message">Permite el acceso al registro de llamadas para comprobar si la llamada fue realizada por el dispositivo o recibida.</string>
+    <string name="permission_call_log_title">Registro de llamadas</string>
+    <string name="permission_call_log_purpose">Busca en el registro de llamadas si la grabación pertenece a una llamada entrante o saliente.</string>
+
+    <!-- Player -->
+    <string name="recording_pause">Pausar la grabación de %1$s</string>
+    <string name="date_today">Hoy, %1$s</string>
+    <string name="date_yesterday">Ayer, %1$s</string>
+
+    <string name="player_play">Reproducir</string>
+    <string name="player_pause">Pausar</string>
+    <string name="player_close">Cerrar el reproductor</string>
+    <string name="player_position">Posición de reproducción</string>
+    <string name="player_position_state">%1$s de %2$s</string>
+    <string name="player_error_file_not_found">El archivo ya no existe.</string>
+    <string name="player_error_no_permission">No hay permiso para leer el archivo.</string>
+    <string name="player_error_unsupported">El formato de audio no es compatible.</string>
+    <string name="player_error_other">No se ha podido reproducir la grabación.</string>
+
+    <!-- Share and delete -->
+    <string name="share_unavailable">No hay ninguna aplicación con la que compartir el archivo.</string>
+    <string name="call_unavailable">No hay ninguna aplicación con la que hacer la llamada.</string>
+    <string name="delete_title">¿Eliminar la grabación?</string>
+    <string name="delete_message">Se eliminará la grabación de %1$s (%2$s · %3$s), archivo %4$s.\n\nEsta acción no se puede deshacer.</string>
+    <string name="message_deleted">Grabación eliminada</string>
+    <string name="message_delete_not_found">La grabación ya no existía.</string>
+    <string name="message_delete_no_permission">No hay permiso para eliminar el archivo. Vuelve a seleccionar la carpeta en Ajustes.</string>
+    <string name="message_delete_failed">No se ha podido eliminar la grabación.</string>
+    <plurals name="delete_many_title">
+        <item quantity="one">¿Eliminar %1$d grabación?</item>
+        <item quantity="many">¿Eliminar %1$d grabaciones?</item>
+        <item quantity="other">¿Eliminar %1$d grabaciones?</item>
+    </plurals>
+    <plurals name="delete_many_message">
+        <item quantity="one">Se eliminará %1$d archivo del dispositivo.\n\nEsta acción no se puede deshacer.</item>
+        <item quantity="many">Se eliminarán %1$d archivos del dispositivo.\n\nEsta acción no se puede deshacer.</item>
+        <item quantity="other">Se eliminarán %1$d archivos del dispositivo.\n\nEsta acción no se puede deshacer.</item>
+    </plurals>
+    <plurals name="message_deleted_many">
+        <item quantity="one">%1$d grabación eliminada</item>
+        <item quantity="many">%1$d grabaciones eliminadas</item>
+        <item quantity="other">%1$d grabaciones eliminadas</item>
+    </plurals>
+    <string name="message_deleted_partially">Eliminadas: %1$d. No se han podido eliminar: %2$d.</string>
+
+    <!-- Call type -->
+    <string name="call_type_incoming">llamada entrante</string>
+    <string name="call_type_outgoing">llamada saliente</string>
+</resources>
