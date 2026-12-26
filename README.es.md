@@ -37,7 +37,7 @@ compatibilidad con Hilt 2.61) y KSP. Las versiones están en
 |---------------|--------------------------------------------------------|
 | `minSdk`      | 26 (Android 8.0)                                       |
 | `targetSdk`   | 37                                                     |
-| `compileSdk`  | 37.1 (lo exige el BOM de Compose)                      |
+| `compileSdk`  | 37.2 (lo exige el BOM de Compose)                      |
 | applicationId | `com.ryosoftware.call_recordings_manager`              |
 
 Consideraciones de compatibilidad:
@@ -415,3 +415,14 @@ interacción, así que la lectura de archivos reales con SAF se ha verificado ma
 > **Atención:** `connectedDebugAndroidTest` desinstala la aplicación al terminar, lo que borra
 > sus datos: el acceso a la carpeta, los ajustes y los permisos concedidos. Después hay que
 > volver a seleccionar la carpeta en la aplicación.
+
+## Verificación del certificado de firma
+
+El SHA-256 del certificado usado para firmar la app es el siguiente, y permanece invariable independientemente de la versión:
+
+`b28c6e07645ce96dd607011851fa02a84807b327d38ff8533289238e260619f0`
+
+El SHA-256 del certificado de firma se puede obtener con el siguiente comando:
+
+`apksigner verify --verbose --print-certs app-release.apk | grep "Signer #1 certificate SHA-256 digest"`
+

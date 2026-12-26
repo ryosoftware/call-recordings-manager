@@ -34,7 +34,7 @@ with Hilt 2.61) and KSP. All versions live in [gradle/libs.versions.toml](gradle
 |---------------|---------------------------------------------|
 | `minSdk`      | 26 (Android 8.0)                            |
 | `targetSdk`   | 37                                          |
-| `compileSdk`  | 37.1 (required by the Compose BOM)          |
+| `compileSdk`  | 37.2 (required by the Compose BOM)          |
 | applicationId | `com.ryosoftware.call_recordings_manager`   |
 
 Compatibility notes:
@@ -396,3 +396,14 @@ reading real files through SAF has been verified manually.
 > **Note:** `connectedDebugAndroidTest` uninstalls the app when it finishes, which erases its
 > data: folder access, settings and granted permissions. Afterwards, select the folder again in
 > the app.
+
+## Certificate Signature Verification
+
+The SHA-256 digest of the certificate used to sign the app is as follows, and remains constant regardless of the version:
+
+`b28c6e07645ce96dd607011851fa02a84807b327d38ff8533289238e260619f0`
+
+The app signature certification can be checked by the following command:
+
+`apksigner verify --verbose --print-certs app-release.apk | grep "Signer #1 certificate SHA-256 digest"`
+
