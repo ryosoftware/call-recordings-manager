@@ -123,6 +123,16 @@ class RecordingsViewModelTest {
     }
 
     @Test
+    fun `hiding the actions closes the shown bar`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onToggleActions(recording("1"))
+
+        viewModel.onHideActions()
+
+        assertNull(viewModel.expandedRecordingId)
+    }
+
+    @Test
     fun `search shows only the matches, keeping their days and counting only them`() = runTest {
         files.listing = FileListing.Files(
             listOf(
@@ -423,6 +433,50 @@ class RecordingsViewModelTest {
     }
 
     @Test
+    fun `the panel gets a contact that arrives later, even if the search hides its recording`() = runTest {
+        files.listing = FileListing.Files(listOf(file("CallRecord_20261216-090000_2.m4a")))
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            viewModel.onPlayRecording(loadedRecordings(this).single())
+            viewModel.onSearchQueryChange("999")
+
+            val marta = ContactInfo("Marta", photoUri = null)
+            contacts.contacts["2"] = marta
+            viewModel.refresh()
+
+            var state = awaitItem()
+            while (state.player?.recording?.contact == null) state = awaitItem()
+            assertEquals(marta, state.player!!.recording.contact)
+            assertEquals(emptyList<RecordingDayGroup>(), (state.content as RecordingsUiState.Content).groups)
+            assertTrue(state.player!!.isPlaying)
+            assertEquals(1, this@RecordingsViewModelTest.player.played.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a reload without contacts does not remove the name from the panel`() = runTest {
+        files.listing = FileListing.Files(listOf(file("CallRecord_20261216-090000_2.m4a")))
+        val marta = ContactInfo("Marta", photoUri = null)
+        contacts.contacts["2"] = marta
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val named = awaitList { it.groups.single().recordings.single().contact != null }
+            viewModel.onPlayRecording(named.groups.single().recordings.single())
+
+            contacts.contacts.clear()
+            viewModel.refresh()
+
+            fun RecordingsScreenState.listedContact() =
+                (content as RecordingsUiState.Content).groups.single().recordings.single().contact
+            var state = awaitItem()
+            while (state.listedContact() != null || state.isRefreshing) state = awaitItem()
+            assertEquals(marta, state.player!!.recording.contact)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `stopping the screen pauses playback`() = runTest {
         files.listing = FileListing.Files(listOf(file("CallRecord_20261216-090000_2.m4a")))
         val viewModel = viewModel()
@@ -662,6 +716,51 @@ class RecordingsViewModelTest {
     }
 
     @Test
+    fun `switching view stores it as the initial view`() = runTest {
+        files.listing = threeFiles()
+        val first = viewModel()
+        first.uiState.test {
+            loadedRecordings(this)
+
+            first.onSwitchView()
+            awaitCallers()
+            assertEquals(RecordingsView.BY_CALLER, settings.current.initialView)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        // A new ViewModel starts where the previous one was left.
+        val second = viewModel()
+        second.uiState.test {
+            awaitCallers()
+
+            second.onSwitchView()
+            awaitList { it.caller == null }
+            assertEquals(RecordingsView.ALL, settings.current.initialView)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `opening and closing a caller does not change the initial view`() = runTest {
+        files.listing = threeFiles()
+        settings.setInitialView(RecordingsView.BY_CALLER)
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val caller = awaitCallers().callers.first()
+            // Differs from what is shown, so that storing the shown view would be noticed.
+            settings.setInitialView(RecordingsView.ALL)
+
+            viewModel.onOpenCaller(caller)
+            awaitList { it.caller != null }
+            viewModel.onCloseCaller()
+            awaitCallers()
+
+            assertEquals(RecordingsView.ALL, settings.current.initialView)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `an open caller shows all its recordings, and closing it keeps the search`() = runTest {
         files.listing = FileListing.Files(
             listOf(
@@ -729,6 +828,58 @@ class RecordingsViewModelTest {
             viewModel.onConfirmDelete()
 
             assertEquals(listOf("2", "1"), awaitCallers().callers.map { it.number })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `opening the caller of a recording shows all its recordings, and closing returns to the list`() = runTest {
+        files.listing = FileListing.Files(
+            listOf(
+                file("CallRecord_20261216-090000_600111222.m4a"),
+                file("CallRecord_20261216-100000_930000000.m4a"),
+                file("CallRecord_20261216-110000_7.m4a"),
+            ),
+        )
+        contacts.contacts["600111222"] = ContactInfo("Marta", photoUri = null)
+        contacts.contacts["930000000"] = ContactInfo("Marta", photoUri = null)
+        val viewModel = viewModel()
+        fun RecordingsUiState.Content.recordings() = groups.flatMap { it.recordings }
+        viewModel.uiState.test {
+            awaitList { content -> content.recordings().count { it.contact != null } == 2 }
+            // Differs from what is shown, so that storing the shown view would be noticed.
+            settings.setInitialView(RecordingsView.BY_CALLER)
+
+            // Matches only one of the contact's numbers.
+            viewModel.onSearchQueryChange("600111")
+            val found = awaitList { it.recordings().size == 1 }.recordings().single()
+
+            viewModel.onOpenCallerOf(found)
+            val open = awaitList { it.caller != null }
+            assertEquals(listOf("930000000", "600111222"), open.recordings().map { it.phoneNumber })
+
+            viewModel.onCloseCaller()
+            val back = awaitList { it.caller == null }
+            assertEquals(listOf("600111222"), back.recordings().map { it.phoneNumber })
+            assertEquals("600111", viewModel.searchQuery)
+            assertEquals(RecordingsView.BY_CALLER, settings.current.initialView)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `deleting the last recording of a caller opened from all the recordings returns to them`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            viewModel.onOpenCallerOf(loadedRecordings(this).first())
+            val recording = awaitList { it.caller != null }.groups.single().recordings.single()
+
+            viewModel.onRequestDelete(recording)
+            viewModel.onConfirmDelete()
+
+            val all = awaitList { it.caller == null && it.groups.single().count == 2 }
+            assertEquals(listOf("2", "1"), all.groups.single().recordings.map { it.phoneNumber })
             cancelAndIgnoreRemainingEvents()
         }
     }

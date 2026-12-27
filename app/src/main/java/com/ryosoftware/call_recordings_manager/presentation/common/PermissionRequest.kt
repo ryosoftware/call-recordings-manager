@@ -131,4 +131,5 @@ private val AppPermission.manifestName: String
     get() = when (this) {
         AppPermission.CONTACTS -> Manifest.permission.READ_CONTACTS
         AppPermission.CALL_LOG -> Manifest.permission.READ_CALL_LOG
+        AppPermission.CALL_PHONE -> Manifest.permission.CALL_PHONE
     }

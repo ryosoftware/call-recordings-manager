@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -99,6 +100,7 @@ class RecordingsViewModel @Inject constructor(
         // that pile up are superseded by the latest one and need not be grouped at all.
         observeRecordings(refreshes)
             .conflate()
+            .onEach(::updateLoadedDetails)
             .map { it.toLoad() }
             .withIndex(),
         searches,
@@ -189,11 +191,21 @@ class RecordingsViewModel @Inject constructor(
         expandedRecordingId = recording.id.takeIf { it != expandedRecordingId }
     }
 
-    /** Switches between the list of all recordings and that of callers. */
+    fun onHideActions() {
+        expandedRecordingId = null
+    }
+
+    /**
+     * Switches between the list of all recordings and that of callers. The choice is also stored
+     * as the initial view, so the app opens in the last one chosen.
+     */
     fun onSwitchView() {
         leaveList()
         openCaller.value = null
-        view.update { if (it == RecordingsView.BY_CALLER) RecordingsView.ALL else RecordingsView.BY_CALLER }
+        val shown = view.updateAndGet {
+            if (it == RecordingsView.BY_CALLER) RecordingsView.ALL else RecordingsView.BY_CALLER
+        }!!
+        viewModelScope.launch { settingsRepository.setInitialView(shown) }
     }
 
     /** Tap on a caller: shows all its recordings. */
@@ -202,7 +214,16 @@ class RecordingsViewModel @Inject constructor(
         openCaller.value = caller.numbers.toSet()
     }
 
-    /** Back from the recordings of a caller to the list of callers. */
+    /**
+     * Shows all the recordings of the caller of [recording], from a card of the current view, which
+     * stays as it is: closing the caller returns to it.
+     */
+    fun onOpenCallerOf(recording: Recording) {
+        leaveList()
+        openCaller.value = setOf(recording.phoneNumber)
+    }
+
+    /** Back from the recordings of a caller to the list it was opened from. */
     fun onCloseCaller() {
         leaveList()
         openCaller.value = null
@@ -346,7 +367,7 @@ class RecordingsViewModel @Inject constructor(
             if (state == RecordingsUiState.Empty) openCaller.compareAndSet(open, null)
             return state
         }
-        if (view == RecordingsView.ALL) return state.filteredBy(search)
+        // Before the view: a caller can be opened from either.
         if (open != null) {
             val caller = callers.value.firstOrNull { group -> group.numbers.any { it in open } }
             if (caller != null) {
@@ -359,6 +380,7 @@ class RecordingsViewModel @Inject constructor(
             }
             openCaller.compareAndSet(open, null)
         }
+        if (view == RecordingsView.ALL) return state.filteredBy(search)
         val matching = if (search.isActive) {
             callers.value.filter { it.recordings.any(search::matches) }
         } else {
@@ -398,6 +420,24 @@ class RecordingsViewModel @Inject constructor(
         DeleteResult.NOT_FOUND -> DeletionMessage.DELETE_NOT_FOUND
         DeleteResult.NO_PERMISSION -> DeletionMessage.DELETE_NO_PERMISSION
         DeleteResult.NOT_ALLOWED, DeleteResult.FAILED -> DeletionMessage.DELETE_FAILED
+    }
+
+    /**
+     * Contacts and durations arrive after the list, maybe once its recording is already in the
+     * player. Looked up in the whole load, as the search or the view may not show it.
+     */
+    private fun updateLoadedDetails(state: RecordingsState) {
+        val recordings = (state as? RecordingsState.Loaded)?.recordings ?: return
+        // Atomic: this runs off the main thread, which may be changing what is loaded.
+        loaded.update { current ->
+            val fresh = current?.let { recordings.find { recording -> recording.id == current.id } }
+                ?: return@update current
+            // A reload starts without contacts: what is already known is kept, so the name does not flicker.
+            current.copy(
+                contact = fresh.contact ?: current.contact,
+                audioDuration = fresh.audioDuration ?: current.audioDuration,
+            )
+        }
     }
 
     private fun RecordingsState.toLoad(): Load {

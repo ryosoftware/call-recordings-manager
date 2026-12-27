@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,7 +16,6 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -71,16 +71,17 @@ class RecordingItemTest {
     }
 
     @Test
-    fun durationIsWrittenInWordsInSpanish() {
+    fun durationIsShownWithSymbolsAndDescribedInWordsInSpanish() {
         val cases = mapOf(
-            0L to "0 segundos",
-            1L to "1 segundo",
-            3L to "3 segundos",
-            60L to "1 minuto",
-            243L to "4 minutos y 3 segundos",
-            3600L to "1 hora",
-            7203L to "2 horas y 3 segundos",
-            3661L to "1 hora, 1 minuto y 1 segundo",
+            0L to ("0\u00A0s" to "0 segundos"),
+            1L to ("1\u00A0s" to "1 segundo"),
+            3L to ("3\u00A0s" to "3 segundos"),
+            60L to ("1\u00A0min" to "1 minuto"),
+            243L to ("4\u00A0min 3\u00A0s" to "4 minutos y 3 segundos"),
+            3600L to ("1\u00A0h" to "1 hora"),
+            3902L to ("1\u00A0h 5\u00A0min 2\u00A0s" to "1 hora, 5 minutos y 2 segundos"),
+            7203L to ("2\u00A0h 3\u00A0s" to "2 horas y 3 segundos"),
+            3661L to ("1\u00A0h 1\u00A0min 1\u00A0s" to "1 hora, 1 minuto y 1 segundo"),
         )
         var seconds by mutableStateOf(0L)
         composeRule.setContent {
@@ -88,20 +89,21 @@ class RecordingItemTest {
                 RecordingItem(recording.copy(audioDuration = Duration.ofSeconds(seconds)), durationsPending = false)
             }
         }
-        for ((value, words) in cases) {
+        for ((value, texts) in cases) {
+            val (symbols, words) = texts
             seconds = value
             composeRule.onNodeWithContentDescription("duración $words", substring = true).assertIsDisplayed()
-            composeRule.onNodeWithText(words, useUnmergedTree = true).assertExists()
+            composeRule.onNode(textEndsWith(" · $symbols"), useUnmergedTree = true).assertExists()
         }
     }
 
     @Test
-    fun durationIsWrittenInWordsInEnglish() {
+    fun durationIsShownWithSymbolsAndDescribedInWordsInEnglish() {
         val cases = mapOf(
-            1L to "1 second",
-            243L to "4 minutes and 3 seconds",
-            7203L to "2 hours and 3 seconds",
-            3661L to "1 hour, 1 minute and 1 second",
+            1L to ("1\u00A0s" to "1 second"),
+            243L to ("4\u00A0min 3\u00A0s" to "4 minutes and 3 seconds"),
+            7203L to ("2\u00A0h 3\u00A0s" to "2 hours and 3 seconds"),
+            3661L to ("1\u00A0h 1\u00A0min 1\u00A0s" to "1 hour, 1 minute and 1 second"),
         )
         var seconds by mutableStateOf(0L)
         composeRule.setContent {
@@ -109,11 +111,17 @@ class RecordingItemTest {
                 RecordingItem(recording.copy(audioDuration = Duration.ofSeconds(seconds)), durationsPending = false)
             }
         }
-        for ((value, words) in cases) {
+        for ((value, texts) in cases) {
+            val (symbols, words) = texts
             seconds = value
             composeRule.onNodeWithContentDescription("duration $words", substring = true).assertIsDisplayed()
-            composeRule.onNodeWithText(words, useUnmergedTree = true).assertExists()
+            composeRule.onNode(textEndsWith(" · $symbols"), useUnmergedTree = true).assertExists()
         }
+    }
+
+    /** The visible line starts with the time, whose format depends on the locale. */
+    private fun textEndsWith(suffix: String) = SemanticsMatcher("text ends with '$suffix'") { node ->
+        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text.endsWith(suffix) } == true
     }
 
     @Test
@@ -200,6 +208,26 @@ class RecordingItemTest {
     fun callButtonIsNotShownWhenCallsAreNotPossible() {
         composeRule.setContent { RecordingItem(recording, durationsPending = false, expanded = true, onCall = null) }
         composeRule.onNodeWithContentDescription(resources.getString(R.string.recording_call, "684523524"))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun showCallerButtonShowsTheCallerRecordings() {
+        var shown = 0
+        composeRule.setContent {
+            RecordingItem(recording, durationsPending = false, expanded = true, onShowCaller = { shown++ })
+        }
+        composeRule.onNodeWithContentDescription(resources.getString(R.string.recording_show_caller, "684523524"))
+            .performClick()
+        assertEquals(1, shown)
+    }
+
+    @Test
+    fun showCallerButtonIsNotShownWithoutAnAction() {
+        composeRule.setContent {
+            RecordingItem(recording, durationsPending = false, expanded = true, onShowCaller = null)
+        }
+        composeRule.onNodeWithContentDescription(resources.getString(R.string.recording_show_caller, "684523524"))
             .assertDoesNotExist()
     }
 

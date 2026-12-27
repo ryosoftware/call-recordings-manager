@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -120,6 +119,7 @@ fun RecordingsScreen(
         onClearSelection = viewModel::onClearSelection,
         onSwitchView = viewModel::onSwitchView,
         onOpenCaller = viewModel::onOpenCaller,
+        onOpenCallerOf = viewModel::onOpenCallerOf,
         onCloseCaller = viewModel::onCloseCaller,
         onDeleteSelected = viewModel::onRequestDeleteSelected,
         onRefresh = viewModel::refresh,
@@ -140,12 +140,20 @@ fun RecordingsScreen(
         snackbarHostState = snackbarHostState,
     )
 
-    BackHandler(enabled = state.isSelecting, onBack = viewModel::onClearSelection)
-    // Selection goes first: back only leaves the caller once nothing is selected.
-    BackHandler(
-        enabled = !state.isSelecting && state.content.openCaller != null,
-        onBack = viewModel::onCloseCaller,
-    )
+    val expandedRecordingId = viewModel.expandedRecordingId
+    // Remembered: the player ticks while the list may hold thousands of recordings.
+    val backAction = remember(state.content, state.selectedIds, state.player != null, expandedRecordingId) {
+        state.backAction(expandedRecordingId)
+    }
+    BackHandler(enabled = backAction != null) {
+        when (backAction) {
+            BackAction.CLEAR_SELECTION -> viewModel.onClearSelection()
+            BackAction.CLOSE_PLAYER -> viewModel.onClosePlayer()
+            BackAction.HIDE_ACTIONS -> viewModel.onHideActions()
+            BackAction.CLOSE_CALLER -> viewModel.onCloseCaller()
+            null -> Unit
+        }
+    }
 
     // Also here, not only in the notices: a granted permission has no notice left to clear it.
     state.permanentlyDeniedPermissions.forEach { permission ->
@@ -183,6 +191,7 @@ private fun RecordingsContent(
     onClearSelection: () -> Unit,
     onSwitchView: () -> Unit,
     onOpenCaller: (CallerGroup) -> Unit,
+    onOpenCallerOf: (Recording) -> Unit,
     onCloseCaller: () -> Unit,
     onDeleteSelected: () -> Unit,
     onRefresh: () -> Unit,
@@ -206,7 +215,7 @@ private fun RecordingsContent(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            state.player?.let { PlayerPanel(it, onPlayPause, onSeek, onClosePlayer, onOpenSettings) }
+            state.player?.let { PlayerPanel(it, today, onPlayPause, onSeek, onClosePlayer, onOpenSettings) }
         },
         topBar = {
             if (state.isSelecting) {
@@ -259,6 +268,11 @@ private fun RecordingsContent(
                             onPermissionDenialChange = onPermissionDenialChange,
                             onPlayRecording = onPlayRecording,
                             onCall = onCall,
+                            onShowCaller = { recording ->
+                                // Each caller opened starts at the top.
+                                callerListState.requestScrollToItem(0)
+                                onOpenCallerOf(recording)
+                            },
                             onShare = onShare,
                             onRequestDelete = onRequestDelete,
                         )
@@ -408,6 +422,7 @@ private fun RecordingsList(
     onPermissionDenialChange: (AppPermission, Boolean) -> Unit,
     onPlayRecording: (Recording) -> Unit,
     onCall: ((String) -> Unit)?,
+    onShowCaller: (Recording) -> Unit,
     onShare: (Recording) -> Unit,
     onRequestDelete: (Recording) -> Unit,
 ) {
@@ -436,6 +451,13 @@ private fun RecordingsList(
                     RecordingItem(
                         recording = recording,
                         durationsPending = content.durationsPending,
+                        // 8 dp between cards, and also from the next day's header.
+                        modifier = Modifier.padding(
+                            start = 16.dp,
+                            top = 8.dp,
+                            end = 16.dp,
+                            bottom = if (recording.id == group.recordings.last().id) 8.dp else 0.dp,
+                        ),
                         isPlaying = player?.recording?.id == recording.id && player.isPlaying,
                         isLoaded = player?.recording?.id == recording.id,
                         expanded = expandedRecordingId == recording.id,
@@ -448,13 +470,15 @@ private fun RecordingsList(
                         onCall = onCall
                             ?.takeIf { recording.phoneNumber.any(Char::isDigit) }
                             ?.let { call -> { call(recording.phoneNumber) } },
+                        // Within a caller, its recordings are already what is listed.
+                        onShowCaller = if (content.caller == null) {
+                            { onShowCaller(recording) }
+                        } else {
+                            null
+                        },
                         onShare = { onShare(recording) },
                         onDelete = { onRequestDelete(recording) },
                     )
-                    // The next day's header, or the end of the list, already separates the last one.
-                    if (recording.id != group.recordings.last().id) {
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    }
                 }
             }
         }
@@ -501,12 +525,16 @@ private fun CallersList(
                     caller = caller,
                     today = today,
                     onClick = { onOpenCaller(caller) },
+                    // 8 dp between cards, and also after the last one.
+                    modifier = Modifier.padding(
+                        start = 16.dp,
+                        top = 8.dp,
+                        end = 16.dp,
+                        bottom = if (index == content.callers.lastIndex) 8.dp else 0.dp,
+                    ),
                     isPlaying = isLoaded && player?.isPlaying == true,
                     isLoaded = isLoaded,
                 )
-                if (index < content.callers.lastIndex) {
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                }
             }
         }
         FastScroller(listState, Modifier.align(Alignment.CenterEnd)) { index ->

@@ -174,7 +174,11 @@ class SettingsViewModelTest {
         permissions.granted -= AppPermission.CONTACTS
         val viewModel = viewModel(FakeSettingsRepository())
         assertEquals(
-            listOf(PermissionUiState(AppPermission.CONTACTS, false), PermissionUiState(AppPermission.CALL_LOG, true)),
+            listOf(
+                PermissionUiState(AppPermission.CONTACTS, false),
+                PermissionUiState(AppPermission.CALL_LOG, true),
+                PermissionUiState(AppPermission.CALL_PHONE, true),
+            ),
             viewModel.loaded().permissions,
         )
 

@@ -43,6 +43,10 @@
         <item quantity="one">%d second</item>
         <item quantity="other">%d seconds</item>
     </plurals>
+    <!-- Shown on screen; the no-break space keeps number and unit on the same line. -->
+    <string name="duration_hours_symbol" translatable="false">%d\u00A0h</string>
+    <string name="duration_minutes_symbol" translatable="false">%d\u00A0min</string>
+    <string name="duration_seconds_symbol" translatable="false">%d\u00A0s</string>
     <string name="duration_join_two">%1$s and %2$s</string>
     <string name="duration_join_three">%1$s, %2$s and %3$s</string>
     <string name="recording_duration_pending">Calculating duration</string>
@@ -55,6 +59,7 @@
     <string name="recording_show_actions">Show actions</string>
     <string name="recording_hide_actions">Hide actions</string>
     <string name="recording_call">Call %1$s</string>
+    <string name="recording_show_caller">Show all the recordings of %1$s</string>
     <string name="recording_share">Share the recording of %1$s</string>
     <string name="recording_delete">Delete the recording of %1$s</string>
     <string name="recording_select">Select</string>
@@ -144,6 +149,8 @@
     <string name="permission_call_log_message">Access your call log to check whether the recorded call was incoming or outgoing.</string>
     <string name="permission_call_log_title">Call log</string>
     <string name="permission_call_log_purpose">Check the call log to see whether the recording belongs to an incoming or outgoing call.</string>
+    <string name="permission_call_phone_title">Phone</string>
+    <string name="permission_call_phone_purpose">Call directly from a recording. Without it, the dialer opens with the number.</string>
 
     <!-- Player -->
     <string name="recording_pause">Pause the recording of %1$s</string>

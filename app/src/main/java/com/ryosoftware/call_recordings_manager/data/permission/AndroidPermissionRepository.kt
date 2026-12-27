@@ -17,6 +17,7 @@ class AndroidPermissionRepository @Inject constructor(
         val name = when (permission) {
             AppPermission.CONTACTS -> Manifest.permission.READ_CONTACTS
             AppPermission.CALL_LOG -> Manifest.permission.READ_CALL_LOG
+            AppPermission.CALL_PHONE -> Manifest.permission.CALL_PHONE
         }
         return ContextCompat.checkSelfPermission(context, name) == PackageManager.PERMISSION_GRANTED
     }

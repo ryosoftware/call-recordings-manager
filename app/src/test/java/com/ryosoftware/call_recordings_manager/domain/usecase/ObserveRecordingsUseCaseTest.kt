@@ -226,6 +226,19 @@ class ObserveRecordingsUseCaseTest {
     }
 
     @Test
+    fun `the permission to call is not reported missing with the recordings`() = runTest {
+        permissions.granted -= AppPermission.CALL_PHONE
+        durations.known[first.id] = Duration.ZERO
+        files.listing = FileListing.Files(listOf(first))
+
+        useCase(emptyFlow()).test {
+            awaitItem()
+            val loaded = awaitItem() as RecordingsState.Loaded
+            assertEquals(emptySet<AppPermission>(), loaded.missingPermissions)
+        }
+    }
+
+    @Test
     fun `contacts are kept while durations are read`() = runTest {
         files.listing = FileListing.Files(listOf(first))
         durations.audio[first.id] = Duration.ofSeconds(7)

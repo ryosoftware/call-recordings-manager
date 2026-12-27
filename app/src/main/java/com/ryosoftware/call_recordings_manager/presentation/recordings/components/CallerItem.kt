@@ -1,21 +1,24 @@
 package com.ryosoftware.call_recordings_manager.presentation.recordings.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ryosoftware.call_recordings_manager.R
@@ -28,10 +31,10 @@ import java.time.LocalDate
  * One caller of the view by contact:
  *
  * ```
- * Photo   Name
- *         Numbers
- *         Count
- *         Latest: date
+ * Name            Photo
+ * Numbers
+ * Count
+ * Latest: date
  * ```
  *
  * Without a contact the number takes the name's place and is not repeated. The photo is only shown
@@ -57,56 +60,71 @@ fun CallerItem(
     } else {
         null
     }
-    val highlight = if (isLoaded) {
-        Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+    val containerColor = if (isLoaded) {
+        MaterialTheme.colorScheme.secondaryContainer
     } else {
-        Modifier
+        // The card's default.
+        Color.Unspecified
     }
 
-    // The clickable row merges its texts into one description.
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(highlight)
-            .clickable(onClick = withHaptic(onClick))
-            .semantics { if (loadedState != null) stateDescription = loadedState }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    OutlinedCard(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = containerColor,
+            // The same text colour on every container; only the loaded title stands out.
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
     ) {
-        // The gap belongs to the photo, so that none is left when there is no photo.
-        caller.contact?.photoUri?.let { ContactPhoto(it, Modifier.padding(end = 16.dp)) }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val numbers = caller.displayNumbers.filter { it.isNotBlank() }
-            if (caller.contact != null && numbers.isNotEmpty()) {
+        // The clickable row merges its texts into one description.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = withHaptic(onClick))
+                .semantics { if (loadedState != null) stateDescription = loadedState }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = numbers.joinToString(", "),
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    // The accent points out whose recording is in the player.
+                    color = if (isLoaded) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val numbers = caller.displayNumbers.filter { it.isNotBlank() }
+                if (caller.contact != null && numbers.isNotEmpty()) {
+                    Text(
+                        text = numbers.joinToString(", "),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = pluralStringResource(R.plurals.recordings_count, caller.count, caller.count),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    // With the column's spacing this makes 12 dp.
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+                Text(
+                    text = stringResource(
+                        R.string.caller_latest,
+                        recordingDate(caller.latest.startDateTime.toLocalDate(), today),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = pluralStringResource(R.plurals.recordings_count, caller.count, caller.count),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                // With the column's spacing this makes 12 dp.
-                modifier = Modifier.padding(top = 10.dp),
-            )
-            Text(
-                text = stringResource(R.string.caller_latest, recordingDate(caller.latest.startDateTime.toLocalDate(), today)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // The gap belongs to the photo, so that none is left when there is no photo.
+            caller.contact?.photoUri?.let { ContactPhoto(it, Modifier.padding(start = 16.dp)) }
         }
     }
 }

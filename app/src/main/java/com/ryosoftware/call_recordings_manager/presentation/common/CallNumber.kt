@@ -30,8 +30,8 @@ fun Context.canMakePhoneCalls(): Boolean =
  * Returns a function that calls a phone number, or null if the device cannot make calls.
  *
  * CALL_PHONE is requested on first use: if granted the call starts directly, otherwise the dialer
- * opens with the number. It is deliberately not an `AppPermission`, which would add a notice in
- * the list and an entry in Settings.
+ * opens with the number. It can also be granted beforehand in Settings, but it has no notice in
+ * the list: nothing is missing from the recordings without it.
  *
  * @param onUnavailable no app can make or dial the call.
  */

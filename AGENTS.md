@@ -132,16 +132,22 @@ Do not reopen these. Ask before changing any of them.
 - Automatic reload: only while the list screen is visible, from SAF change notifications (cursor
   kept open on the folder), 1 s debounce, no refresh indicator. No polling and no service; manual
   refresh and reload on resume remain.
-- List item layout: line 1 name (or number if no contact) + photo on the right; line 2
-  incoming/outgoing arrow **left of the number** (on line 1 when there is no contact); the number
-  has the same text style as the name; line 3 time, 12 dp below the number; line 4 duration **in
-  words** ("4 minutos y 3 segundos", zero units omitted); action bar hidden by default
-  (play/pause, call, share, delete, icon only, aligned right; no 3-dot menu). Call: `CALL_PHONE`
-  is requested on tap (granted: direct call; denied: dialer); no icon without voice telephony; the
-  permission is not part of `AppPermission` or Settings. Tapping the card shows or hides it, never
-  starts playback; one card open at a time; it stays open after an action and across reloads,
-  searches and rotation (not persisted). PLAY exists only in the bar. No photo or no permission:
-  no photo and no placeholder.
+- List item layout: each recording is an `OutlinedCard` with 16 dp side margins, 8 dp apart, no
+  dividers between them; the highlight of the loaded one and the selection are the card's container
+  colour. Line 1 name (or number if no contact) in bold, in the accent (primary) colour in the card
+  loaded in the player, + photo on the right; line 2 incoming/outgoing arrow **left of the number**
+  (on line 1 when there is no contact); the number below has the same text style as the name but is
+  neither bold nor accented; line 3 "time · duration" after a clock icon (same size as
+  the arrow), 12 dp below the number, the duration **with unit symbols** ("4 min 3 s", zero units
+  omitted; full words only for screen readers); action bar, under a horizontal divider that shows
+  and hides with it, hidden by default (play/pause, call, all the recordings of the contact or
+  number, share, delete, icon only, aligned right; no 3-dot menu). Call: `CALL_PHONE` is requested
+  on tap (granted: direct call; denied: dialer); no icon without voice telephony; the permission
+  also has its card in Settings, but no notice in the list. The button for all the recordings opens
+  the caller as the view by contact does (not shown inside an open caller). Tapping the card shows
+  or hides the bar, never starts playback; one card open at a time; it stays open after an action
+  and across reloads, searches and rotation (not persisted). PLAY exists only in the bar. No photo
+  or no permission: no photo and no placeholder.
 - Multiple selection: a long press on a card enters it (folding any open bar); tap or long press
   toggles; no action bar and no playback from cards; unselecting the last one, ✕ or system back
   leaves it. Top bar: ✕, "N selected" and delete (the only action for now) instead of refresh and
@@ -152,10 +158,16 @@ Do not reopen these. Ask before changing any of them.
   with everything the full list offers). One screen, one ViewModel and one load: no navigation
   destination, so switching never reloads or cuts playback. Grouping by contact (`lookupKey`) when
   contacts can be read; by equivalent numbers otherwise and for numbers without contact. Callers
-  are ordered by their latest recording. A caller's card shows name, numbers, recordings count and
-  latest date, one per line; the numbers have the same text style as the name, with 12 dp between
-  them and the count. A top-bar icon switches views. The setting *Initial view* (default: all
-  recordings) applies when the app opens. Search is hidden for an open caller.
+  are ordered by their latest recording. A caller's card is an `OutlinedCard` with the same
+  margins and highlight as the recordings; it shows name, numbers, recordings count and latest
+  date, one per line; the name (or number if no contact) is bold, in the accent colour when the card
+  is highlighted by the player; the numbers below have the same text style but are neither, with
+  12 dp between them and the count; the photo is at the top right, as in the recordings list. A
+  top-bar icon switches views and stores the choice in the setting *Initial view* (default: all
+  recordings), which applies when the app opens, so it opens in the last view chosen. Search is
+  hidden for an open caller. A caller can also be opened from a recording card of the full list:
+  the view and the setting do not change, and closing it (✕ or back arrow, system back) returns to
+  the list it was opened from, with its search.
 - List fast scroller: draggable thumb on the right edge, only while the list scrolls (hides 1.5 s
   later); date bubble (as in the day headers) only while dragging; position measured in items, not
   pixels; not shown for lists under about 3 screens; ignored by screen readers; own component,
@@ -170,12 +182,20 @@ Do not reopen these. Ask before changing any of them.
 - Dates (list headers, delete dialog): the locale's MEDIUM date, without the year when it is the
   current one, prefixed with Today/Yesterday when it applies ("Ayer, 25 dic").
 - Permission notices can be hidden persistently; *Settings → Permissions* shows each status with a
-  grant button.
-- Player: panel fixed at the bottom; ✕ closes; PLAY on another item switches. Controls only, in one
-  row: play/pause, seek bar, ✕; no name, date or photo. The card loaded in the player is highlighted
-  in the list (also while paused). Thin 4 dp seek bar with a small round thumb, position under its
-  left end and total under its right end. Foreground-only playback: pauses when the app goes to the
-  background (not on rotation) and keeps the position.
+  grant button. `CALL_PHONE` has its card there (only on devices that can call) but no notice in the
+  list (`AppPermission.enrichesRecordings`).
+- Player: panel fixed at the bottom; ✕ closes; PLAY on another item switches. On top: contact photo
+  at the top left (only if there is one, no placeholder), name or number in bold (no accent colour
+  here), number on a second line (only with a contact name; same style as the name, not bold), date
+  and duration on the last line after the same clock icon as the card, and play/pause at the top
+  right, left of ✕. The seek bar is alone at the bottom edge of the panel. An error hides
+  play/pause and replaces the seek bar. Contacts and durations that arrive later reach the panel
+  too. The card loaded in the player is highlighted in the list (also while paused). Thin 4 dp seek
+  bar with a small round thumb; no times are shown on it, position and total are only announced to
+  screen readers. Foreground-only playback: pauses when the app goes to the background (not on
+  rotation) and keeps the position.
+- System back on the recordings screen undoes one thing per press: multiple selection, player panel
+  (as its ✕), open action bar (only if its card is listed), open caller; then it leaves the app.
 - Search: always-visible field above the list; name = substring ignoring case, accents and extra
   spaces; number = digits-only substring ignoring separators, with no special country-prefix
   handling; only days with matches are shown and headers count only matches; "No results" state;

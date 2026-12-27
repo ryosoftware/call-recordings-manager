@@ -53,8 +53,9 @@ sealed interface RecordingsState {
     /**
      * Recordings found. Files whose name does not match the pattern, and non-audio files, are
      * left out. The list is emitted as soon as the files are known, and again as contacts and
-     * durations arrive. While [durationsPending], some durations are still being read. [missingPermissions] are the optional permissions not granted,
-     * whose information (e.g. contacts) is therefore missing.
+     * durations arrive. While [durationsPending], some durations are still being read.
+     * [missingPermissions] are the permissions not granted whose information (e.g. contacts) is
+     * therefore missing.
      */
     data class Loaded(
         val recordings: List<Recording>,
@@ -125,7 +126,9 @@ class ObserveRecordingsUseCase @Inject constructor(
             is FileListing.Files -> listing.files.filter { it.isAudio }
         }
 
-        val missingPermissions = AppPermission.entries.filterTo(mutableSetOf()) { !permissionRepository.isGranted(it) }
+        val missingPermissions = AppPermission.entries.filterTo(mutableSetOf()) {
+            it.enrichesRecordings && !permissionRepository.isGranted(it)
+        }
         val parsed = files.mapNotNull { file -> parse(file, parser) }
             .let { withCalls(it, missingPermissions) }
         loadDetails(parsed, files, missingPermissions)

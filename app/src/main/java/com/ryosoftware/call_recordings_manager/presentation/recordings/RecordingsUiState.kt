@@ -26,6 +26,28 @@ data class RecordingsScreenState(
     val isSelecting: Boolean get() = selectedIds.isNotEmpty()
 }
 
+/** What system back undoes on the recordings screen. */
+enum class BackAction { CLEAR_SELECTION, CLOSE_PLAYER, HIDE_ACTIONS, CLOSE_CALLER }
+
+/**
+ * What the next press of back undoes, one thing at a time, or null if there is nothing to undo and
+ * the system handles it. Playback goes before the action bar because stopping what is sounding is
+ * what back is expected to do first. An action bar only counts while its card is listed: hiding one
+ * that the search left out, or that is gone, would make back seem to do nothing.
+ */
+fun RecordingsScreenState.backAction(expandedRecordingId: String?): BackAction? {
+    val listed = content as? RecordingsUiState.Content
+    return when {
+        isSelecting -> BackAction.CLEAR_SELECTION
+        player != null -> BackAction.CLOSE_PLAYER
+        expandedRecordingId != null && listed != null &&
+            listed.groups.any { group -> group.recordings.any { it.id == expandedRecordingId } } ->
+            BackAction.HIDE_ACTIONS
+        listed?.caller != null -> BackAction.CLOSE_CALLER
+        else -> null
+    }
+}
+
 sealed interface RecordingsMessage
 
 /** Outcome of deleting a single recording. */

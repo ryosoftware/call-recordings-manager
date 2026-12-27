@@ -7,7 +7,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,10 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -39,12 +42,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ryosoftware.call_recordings_manager.R
 import com.ryosoftware.call_recordings_manager.domain.model.CallType
 import com.ryosoftware.call_recordings_manager.domain.model.Recording
 import com.ryosoftware.call_recordings_manager.presentation.common.DateTimeFormatting
+import com.ryosoftware.call_recordings_manager.presentation.common.durationInSymbols
 import com.ryosoftware.call_recordings_manager.presentation.common.durationInWords
 import com.ryosoftware.call_recordings_manager.presentation.common.withHaptic
 import kotlinx.coroutines.flow.first
@@ -55,9 +60,9 @@ import kotlinx.coroutines.flow.first
  * ```
  * Name                      Photo
  * ↙ Number
- * Time
- * Duration
- *        ▶   Call   Share   Delete     <- action bar, only when [expanded]
+ * Time · Duration
+ * ─────────────────────────────     <- divider and action bar, only when [expanded]
+ *        ▶   Call   Caller   Share   Delete
  * ```
  *
  * - Without a known contact, the number takes the name's place and is not repeated.
@@ -73,6 +78,8 @@ import kotlinx.coroutines.flow.first
  * @param isLoaded loaded in the player, playing or paused: the card is highlighted.
  * @param onPlay null while playback is not available (button shown disabled).
  * @param onCall null when calls are not possible: no button.
+ * @param onShowCaller shows all the recordings of this contact or number; null when they are
+ *   already what is listed: no button.
  * @param onShare / onDelete actions of the bar (deletion is confirmed by the caller).
  * @param expanded the action bar is shown.
  * @param onToggleActions the card was tapped to show or hide the bar.
@@ -90,6 +97,7 @@ fun RecordingItem(
     isLoaded: Boolean = false,
     onPlay: (() -> Unit)? = null,
     onCall: (() -> Unit)? = null,
+    onShowCaller: (() -> Unit)? = null,
     onShare: () -> Unit = {},
     onDelete: () -> Unit = {},
     expanded: Boolean = false,
@@ -101,10 +109,11 @@ fun RecordingItem(
     val title = recording.contact?.displayName ?: recording.phoneNumber
     val showNumber = recording.contact != null
     val time = DateTimeFormatting.timeWithSeconds(recording.startDateTime.toLocalTime())
-    val duration = recording.audioDuration?.let { durationInWords(it) }
     // "…" while the duration is being read, "—" if it could not be read.
-    val durationText = duration ?: if (durationsPending) "…" else "—"
-    val durationDescription = duration ?: stringResource(
+    val durationText = recording.audioDuration?.let { durationInSymbols(it) }
+        ?: if (durationsPending) "…" else "—"
+    // Screen readers get the full words.
+    val durationDescription = recording.audioDuration?.let { durationInWords(it) } ?: stringResource(
         if (durationsPending) R.string.recording_duration_pending else R.string.recording_duration_unknown,
     )
     val toggleLabel = stringResource(
@@ -117,10 +126,11 @@ fun RecordingItem(
         null
     }
     // The player's highlight prevails: the checkbox already tells the selection.
-    val highlight = when {
-        isLoaded -> Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
-        selecting && selected -> Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)
-        else -> Modifier
+    val containerColor = when {
+        isLoaded -> MaterialTheme.colorScheme.secondaryContainer
+        selecting && selected -> MaterialTheme.colorScheme.surfaceContainerHighest
+        // The card's default.
+        else -> Color.Unspecified
     }
     val selectLabel = stringResource(R.string.recording_select)
     val callType = recording.callType
@@ -131,8 +141,15 @@ fun RecordingItem(
         stringResource(R.string.recording_item_description_with_type, title, time, durationDescription, type)
     }
 
-    // On the whole card, below the clickable area, so that its ripple still shows.
-    Column(modifier = modifier.fillMaxWidth().then(highlight)) {
+    // Not clickable itself: the action bar must stay outside the clickable area.
+    OutlinedCard(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = containerColor,
+            // The same text colour on every container; only the loaded title stands out.
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
         // Only this area toggles the actions, so a near miss on the bar does not close it.
         Row(
             modifier = Modifier
@@ -183,6 +200,9 @@ fun RecordingItem(
                             Text(
                                 text = title,
                                 style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                // The accent points out whose recording is in the player.
+                                color = if (isLoaded) MaterialTheme.colorScheme.primary else Color.Unspecified,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -201,19 +221,11 @@ fun RecordingItem(
                     recording.contact?.photoUri?.let { ContactPhoto(it) }
                 }
 
-                // Rows 3-4: time, duration below. Already part of the item description read by screen readers.
-                Column(modifier = Modifier.padding(top = 12.dp).clearAndSetSemantics { }) {
-                    Text(
-                        text = time,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = durationText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                // Row 3: time and duration. Already part of the item description read by screen readers.
+                TimeLine(
+                    text = "$time · $durationText",
+                    modifier = Modifier.padding(top = 12.dp).clearAndSetSemantics { },
+                )
             }
         }
 
@@ -232,26 +244,30 @@ fun RecordingItem(
                 snapshotFlow { transition.currentState }.first { it == EnterExitState.Visible }
                 bringIntoView.bringIntoView()
             }
-            RecordingActions(
-                title = title,
-                isPlaying = isPlaying,
-                onPlay = onPlay,
-                onCall = onCall,
-                onShare = onShare,
-                onDelete = onDelete,
-                modifier = Modifier.bringIntoViewRequester(bringIntoView),
-            )
+            Column(modifier = Modifier.bringIntoViewRequester(bringIntoView)) {
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                RecordingActions(
+                    title = title,
+                    isPlaying = isPlaying,
+                    onPlay = onPlay,
+                    onCall = onCall,
+                    onShowCaller = onShowCaller,
+                    onShare = onShare,
+                    onDelete = onDelete,
+                )
+            }
         }
     }
 }
 
-/** Action bar of a recording: play/pause, call, share and delete. */
+/** Action bar of a recording: play/pause, call, the caller's recordings, share and delete. */
 @Composable
 private fun RecordingActions(
     title: String,
     isPlaying: Boolean,
     onPlay: (() -> Unit)?,
     onCall: (() -> Unit)?,
+    onShowCaller: (() -> Unit)?,
     onShare: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
@@ -276,6 +292,14 @@ private fun RecordingActions(
                 Icon(
                     painter = painterResource(R.drawable.ic_phone),
                     contentDescription = stringResource(R.string.recording_call, title),
+                )
+            }
+        }
+        if (onShowCaller != null) {
+            IconButton(onClick = withHaptic(onShowCaller)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_person),
+                    contentDescription = stringResource(R.string.recording_show_caller, title),
                 )
             }
         }
@@ -315,7 +339,7 @@ private fun WithCallType(callType: CallType?, content: @Composable () -> Unit) {
     }
 }
 
-private val CALL_TYPE_ICON_SIZE = 18.dp
+internal val CALL_TYPE_ICON_SIZE = 18.dp
 
 private val CallType.iconRes: Int
     get() = when (this) {

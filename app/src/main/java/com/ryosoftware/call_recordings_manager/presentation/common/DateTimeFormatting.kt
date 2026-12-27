@@ -46,7 +46,7 @@ object DateTimeFormatting {
         DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withLocale(locale).format(time)
 
     /**
-     * Hours, minutes and seconds of [duration], for writing it in words. Sub-second precision is
+     * Hours, minutes and seconds of [duration], for writing it with its units. Sub-second precision is
      * dropped and negative durations count as zero.
      */
     fun durationParts(duration: Duration): DurationParts {

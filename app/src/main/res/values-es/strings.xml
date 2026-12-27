@@ -59,6 +59,7 @@
     <string name="recording_show_actions">Mostrar acciones</string>
     <string name="recording_hide_actions">Ocultar acciones</string>
     <string name="recording_call">Llamar a %1$s</string>
+    <string name="recording_show_caller">Ver todas las grabaciones de %1$s</string>
     <string name="recording_share">Compartir la grabación de %1$s</string>
     <string name="recording_delete">Eliminar la grabación de %1$s</string>
     <string name="recording_select">Seleccionar</string>
@@ -150,6 +151,8 @@
     <string name="permission_call_log_message">Permite el acceso al registro de llamadas para comprobar si la llamada fue realizada por el dispositivo o recibida.</string>
     <string name="permission_call_log_title">Registro de llamadas</string>
     <string name="permission_call_log_purpose">Busca en el registro de llamadas si la grabación pertenece a una llamada entrante o saliente.</string>
+    <string name="permission_call_phone_title">Teléfono</string>
+    <string name="permission_call_phone_purpose">Llama directamente desde una grabación. Sin él, se abre el marcador con el número.</string>
 
     <!-- Player -->
     <string name="recording_pause">Pausar la grabación de %1$s</string>

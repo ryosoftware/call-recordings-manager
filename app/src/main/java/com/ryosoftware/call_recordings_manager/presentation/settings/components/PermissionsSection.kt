@@ -9,12 +9,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ryosoftware.call_recordings_manager.R
 import com.ryosoftware.call_recordings_manager.domain.model.AppPermission
+import com.ryosoftware.call_recordings_manager.presentation.common.canMakePhoneCalls
 import com.ryosoftware.call_recordings_manager.presentation.common.purposeRes
 import com.ryosoftware.call_recordings_manager.presentation.common.rememberPermissionRequest
 import com.ryosoftware.call_recordings_manager.presentation.common.titleRes
@@ -22,7 +25,10 @@ import com.ryosoftware.call_recordings_manager.presentation.common.withHaptic
 import com.ryosoftware.call_recordings_manager.presentation.settings.PermissionUiState
 import com.ryosoftware.call_recordings_manager.presentation.theme.success
 
-/** Optional permissions: status of each one and, if not granted, a way to grant it. */
+/**
+ * Optional permissions: status of each one and, if not granted, a way to grant it. The one for
+ * calling is left out on devices that cannot make calls, which have no call button either.
+ */
 @Composable
 fun PermissionsSection(
     permissions: List<PermissionUiState>,
@@ -30,9 +36,11 @@ fun PermissionsSection(
     onPermissionDenialChange: (AppPermission, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val canCall = remember(context) { context.canMakePhoneCalls() }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle(stringResource(R.string.settings_permissions_title))
-        permissions.forEach { state ->
+        permissions.filter { canCall || it.permission != AppPermission.CALL_PHONE }.forEach { state ->
             PermissionCard(state, onPermissionResult, { onPermissionDenialChange(state.permission, it) })
         }
     }

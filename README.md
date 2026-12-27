@@ -7,7 +7,7 @@ recorder app. **The app does not record calls**: it only manages audio files tha
 
 - List grouped by day, newest first.
 - A second view by contact or number: the callers with recordings, and all those of the one tapped.
-- For each recording: time, number, contact name and photo, duration (in words), and call type
+- For each recording: time, number, contact name and photo, duration ("4 min 3 s"), and call type
   (incoming/outgoing) when the recording can be reliably matched with the call log.
 - Always-visible search field above the list, by contact name or by number.
 - Playback in a panel fixed at the bottom, sharing (`ACTION_SEND`) and deletion with confirmation.
@@ -118,9 +118,9 @@ Each recording in the list looks like this:
 ```
 Contact name                           Photo
 ↙ Number
-Time
-Duration
-                ▶   Call   Share   Delete   (only after tapping the card)
+🕒 Time · duration
+─────────────────────────────────────────────   (divider and bar only after tapping the card)
+         ▶   Call   Contact   Share   Delete
 ```
 
 - Without a contact, the number takes the first line and is not repeated.
@@ -128,18 +128,22 @@ Duration
   no placeholder.
 - The arrow shows an incoming (↙) or outgoing (↗) call. It only appears when the recording has been
   reliably matched with a call-log entry.
-- The duration is written in words, leaving out units that are zero: "3 seconds",
-  "4 minutes and 3 seconds", "2 hours and 3 seconds". While it is being read, "…" is shown, and
-  "—" if it cannot be read.
-- Tapping a card shows or hides its action bar: ▶ (pause while playing), call, share and delete
-  (with confirmation), aligned to the right. Only one card shows it at a time, and it stays open
-  after using an action. Playback only starts from the ▶ of the bar; tapping the card never plays.
+- The duration is written with unit symbols, leaving out units that are zero: "3 s", "4 min 3 s",
+  "2 h 3 s" (screen readers say it in full words). While it is being read, "…" is shown, and "—"
+  if it cannot be read.
+- Tapping a card shows or hides its action bar, separated by a horizontal line: ▶ (pause while
+  playing), call, all the recordings of that contact or number, share and delete (with
+  confirmation), aligned to the right. Only one card shows it at a time, and it stays open after
+  using an action. Playback only starts from the ▶ of the bar; tapping the card never plays.
 - The call icon only appears on devices that can make voice calls.
 - A long press on a card starts multiple selection: cards show a checkbox, a tap selects or
   unselects them, and the top bar shows the number selected, ✕ and delete (with a confirmation
   stating how many files will be deleted) instead of refresh and settings. ✕, back or unselecting
   the last one leaves it. The search field is disabled meanwhile, so that no selected recording is
   hidden.
+- System back undoes one thing per press, in this order: leaves multiple selection, closes the
+  player, hides the open action bar, returns from a caller to the list it was opened from. With
+  none of these, it leaves the app.
 - Dates (day headers and delete confirmation) use the medium format of the system, without the year
   when it is the current one, and are prefixed with "Today" or "Yesterday" when they are
   ("Yesterday, Dec 25").
@@ -154,30 +158,36 @@ Duration
 The player is a panel fixed at the bottom while a recording is loaded:
 
 ```
- ⏸   ━━━━━━━━━━━━━━●──────────────────────   ✕
-     0:37                            1:15
+ Photo  Name (or number)                   ⏸  ✕
+        Number (only with a contact name)
+        🕒 Date · duration
+ ━━━━━━━━━━━━━━●──────────────────────────────
 ```
 
-- It only has the controls. The card of the recording loaded in the player is highlighted in the
-  list while the panel is open, also when playback is paused.
+- It says which recording is loaded: contact photo (if there is one), name or number, the number
+  again below the name, and date and duration. The card of that recording is also highlighted in
+  the list while the panel is open, also when playback is paused.
 - Pressing ▶ on another recording switches to it; ✕ closes the panel.
-- The position bar can be dragged or tapped.
+- The position bar can be dragged or tapped. It shows no times; screen readers announce the
+  position and the total.
 - When the app goes to the background, playback pauses and keeps its position. Rotating the screen
   does not pause it.
-- Errors (missing file, no permission, unsupported format) replace the controls with a message.
+- Errors (missing file, no permission, unsupported format) hide play/pause and replace the position
+  bar with a message.
   The no-permission one also has a button that opens *Settings*, to select the folder again.
 
 ### View by contact
 
 The top-bar icon switches between all the recordings and the list of callers, ordered by their
 latest recording. *Settings → Initial view* chooses the one shown when the app opens (all the
-recordings by default). Each caller looks like this:
+recordings by default); the top-bar icon changes that setting too, so the app opens in the last
+view chosen. Each caller looks like this:
 
 ```
-Photo   Contact name
-        Numbers
-        3 recordings
-        Latest: date
+Contact name            Photo
+Numbers
+3 recordings
+Latest: date
 ```
 
 - Without a contact, the number takes the first line and is not repeated.
@@ -186,6 +196,9 @@ Photo   Contact name
 - Tapping a caller shows all its recordings, with the same actions, multiple selection, player and
   fast scroll as the full list. The back arrow or system back returns to the callers, which stay
   where they were.
+- The button in the action bar of a recording of the full list also shows all the recordings of its
+  contact or number. Going back then returns to the full list, where it was and with its search; the
+  view shown when the app opens does not change.
 - The search also works on the callers: those with any matching recording are shown, with all their
   recordings. It is hidden while a caller is open and kept on return.
 
@@ -201,7 +214,8 @@ After installing the app:
   - Pattern: `^CallRecord_(?<date>\d{8})-(?<time>\d{6})_(?<phone>.+)$`
   - Date format `yyyyMMdd` and time format `HHmmss`
 - **Optional permissions**: contacts and call log. They can be granted from the notice in the list
-  or from *Settings → Permissions*.
+  or from *Settings → Permissions*. The phone permission, for calling directly, is requested on the
+  first call or granted there too.
 
 ## File-name parsing
 
@@ -277,7 +291,7 @@ and add the corresponding case to the `FileNameParserTest` tests.
 | SAF access to the directory | Listing, playing, sharing and deleting recordings | No recording is shown; a notice appears |
 | `READ_CONTACTS`       | Contact name and photo (`PhoneLookup`)                | Only the number is shown, without photo |
 | `READ_CALL_LOG`       | Call type (incoming/outgoing)                         | The call type is not shown |
-| `CALL_PHONE`          | Calling from the action bar; requested on the first tap | The dialer opens with the number |
+| `CALL_PHONE`          | Calling from the action bar; requested on the first tap or from Settings | The dialer opens with the number |
 
 - The app does **not** request broad storage permissions (`READ_EXTERNAL_STORAGE`,
   `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_AUDIO`). It only accesses the directory the user picks
@@ -289,9 +303,10 @@ and add the corresponding case to the `FileNameParserTest` tests.
   Play, so it is requested at runtime like any other dangerous permission. Publishing on Google
   Play would require declaring that permission and getting it approved.
 - The permission notices in the list can be hidden; hiding is persistent. The status of the
-  contacts and call log permissions, and a button to grant them, remain available in
+  contacts, call log and phone permissions, and a button to grant them, remain available in
   *Settings → Permissions*. If the user has denied one of them permanently, the button opens the
-  app's page in the system settings. `CALL_PHONE` has no notice and is not listed there.
+  app's page in the system settings. `CALL_PHONE` has no notice in the list, and its card is only
+  shown on devices that can make calls.
 - Contact lookup uses the system `PhoneLookup`, which compares numbers according to the device
   region. A number saved with an international prefix may not match a file-name number without
   one if the device region is not the number's country.

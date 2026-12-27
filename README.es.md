@@ -8,7 +8,7 @@ gestiona los archivos de audio que ya existen.
 
 - Lista agrupada por día, de más reciente a más antigua.
 - Una segunda vista por contacto o número: quiénes tienen grabaciones y todas las del que se toca.
-- Para cada grabación: hora, número, nombre y foto del contacto, duración (en palabras) y tipo
+- Para cada grabación: hora, número, nombre y foto del contacto, duración («4 min 3 s») y tipo
   de llamada (entrante/saliente) cuando se puede asociar de forma fiable con el registro de
   llamadas.
 - Buscador siempre visible sobre la lista, por nombre del contacto o por número.
@@ -122,9 +122,9 @@ Cada grabación de la lista se muestra así:
 ```
 Nombre del contacto                    Foto
 ↙ Número
-Hora
-Duración
-       ▶   Llamar   Compartir   Eliminar   (solo tras tocar la ficha)
+🕒 Hora · duración
+─────────────────────────────────────────────   (línea y barra solo tras tocar la ficha)
+  ▶   Llamar   Contacto   Compartir   Eliminar
 ```
 
 - Sin contacto, el número ocupa la primera línea y no se repite.
@@ -132,19 +132,23 @@ Duración
   sustituta.
 - La flecha indica llamada entrante (↙) o saliente (↗). Solo aparece cuando la grabación se ha
   asociado de forma fiable con una llamada del registro.
-- La duración se escribe en palabras, omitiendo las unidades que valen cero: «3 segundos»,
-  «4 minutos y 3 segundos», «2 horas y 3 segundos». Mientras se calcula se muestra «…», y «—» si
-  no se puede leer.
-- Tocar una ficha muestra u oculta su barra de acciones: ▶ (pausa mientras suena), llamar,
-  compartir y eliminar (con confirmación), alineadas a la derecha. Solo una ficha la muestra a la
-  vez, y sigue abierta después de usar una acción. La reproducción solo empieza con el ▶ de la
-  barra; tocar la ficha nunca reproduce.
+- La duración se escribe con símbolos de unidad, omitiendo las unidades que valen cero: «3 s»,
+  «4 min 3 s», «2 h 3 s» (los lectores de pantalla la leen con las palabras completas). Mientras
+  se calcula se muestra «…», y «—» si no se puede leer.
+- Tocar una ficha muestra u oculta su barra de acciones, separada por una línea horizontal: ▶
+  (pausa mientras suena), llamar, ver todas las grabaciones de ese contacto o número, compartir y
+  eliminar (con confirmación), alineadas a la derecha. Solo una ficha la muestra a la vez, y sigue
+  abierta después de usar una acción. La reproducción solo empieza con el ▶ de la barra; tocar la
+  ficha nunca reproduce.
 - El icono de llamar solo aparece en dispositivos que pueden hacer llamadas de voz.
 - Una pulsación larga en una ficha inicia la selección múltiple: las fichas muestran una casilla,
   un toque las selecciona o deselecciona y la barra superior muestra cuántas hay seleccionadas, ✕ y
   eliminar (con una confirmación que indica cuántos archivos se eliminarán) en lugar de actualizar y
   ajustes. Se sale con ✕, con atrás o deseleccionando la última. Mientras tanto el buscador está
   desactivado, para que no se oculte ninguna grabación seleccionada.
+- El botón atrás del sistema deshace una cosa en cada pulsación, en este orden: sale de la
+  selección múltiple, cierra el reproductor, oculta la barra de acciones abierta y vuelve de un
+  contacto a la lista desde la que se abrió. Si no hay nada de esto, sale de la aplicación.
 - Las fechas (cabeceras de día y confirmación de borrado) usan el formato medio del sistema, sin el
   año cuando es el actual, y llevan delante «Hoy» o «Ayer» si corresponde («Ayer, 25 dic»).
 - Mientras la lista se desplaza aparece un tirador en el borde derecho, que desaparece poco
@@ -159,31 +163,38 @@ Duración
 El reproductor es un panel fijo en la parte inferior mientras hay una grabación cargada:
 
 ```
- ⏸   ━━━━━━━━━━━━━━●──────────────────────   ✕
-     0:37                            1:15
+ Foto  Nombre (o número)                   ⏸  ✕
+       Número (solo si hay nombre de contacto)
+       🕒 Fecha · duración
+ ━━━━━━━━━━━━━━●──────────────────────────────
 ```
 
-- Solo tiene los controles. La ficha de la grabación cargada en el reproductor aparece resaltada
-  en la lista mientras el panel está abierto, también con la reproducción en pausa.
+- Indica qué grabación está cargada: foto del contacto (si la tiene), nombre o número, el número
+  debajo del nombre, y fecha y duración. La ficha de esa grabación aparece además resaltada en la
+  lista mientras el panel está abierto, también con la reproducción en pausa.
 - Pulsar ▶ en otra grabación cambia la que se reproduce; ✕ cierra el panel.
-- La barra de posición se puede arrastrar o tocar.
+- La barra de posición se puede arrastrar o tocar. No muestra tiempos; los lectores de pantalla
+  anuncian la posición y el total.
 - Cuando la aplicación pasa a segundo plano, la reproducción se pausa y conserva la posición.
   Girar la pantalla no la pausa.
-- Los errores (archivo inexistente, sin permiso, formato no compatible) sustituyen los controles
-  por un mensaje. El de falta de permiso tiene además un botón que abre *Ajustes*, para volver a
-  seleccionar la carpeta.
+- Los errores (archivo inexistente, sin permiso, formato no compatible) ocultan el botón de
+  reproducir/pausar y sustituyen la barra de posición por un mensaje.
+  El de falta de permiso tiene además un botón que abre *Ajustes*, para volver a seleccionar la
+  carpeta.
 
 ### Vista por contacto
 
 El icono de la barra superior cambia entre todas las grabaciones y la lista de contactos y números,
 ordenada por su última grabación. *Ajustes → Vista inicial* elige la que se muestra al abrir la
-aplicación (todas las grabaciones por defecto). Cada contacto o número se muestra así:
+aplicación (todas las grabaciones por defecto); el icono de la barra superior también cambia ese
+ajuste, así que la aplicación se abre en la última vista elegida. Cada contacto o número se muestra
+así:
 
 ```
-Foto   Nombre del contacto
-       Números
-       3 grabaciones
-       Última: fecha
+Nombre del contacto            Foto
+Números
+3 grabaciones
+Última: fecha
 ```
 
 - Sin contacto, el número ocupa la primera línea y no se repite.
@@ -192,6 +203,9 @@ Foto   Nombre del contacto
 - Al tocar uno se muestran todas sus grabaciones, con las mismas acciones, selección múltiple,
   reproductor y desplazamiento rápido que en la lista completa. La flecha o atrás vuelven a la
   lista de contactos, que sigue donde estaba.
+- El botón de la barra de acciones de una grabación de la lista completa también muestra todas las
+  de su contacto o número. Al volver se regresa a la lista completa, donde estaba y con su
+  búsqueda; la vista que se muestra al abrir la aplicación no cambia.
 - El buscador también actúa sobre los contactos: se muestran los que tienen alguna grabación que
   coincide, con todas sus grabaciones. Se oculta mientras hay uno abierto y se conserva al volver.
 
@@ -207,7 +221,8 @@ Al instalar la aplicación:
   - Patrón: `^CallRecord_(?<date>\d{8})-(?<time>\d{6})_(?<phone>.+)$`
   - Formato de fecha `yyyyMMdd` y formato de hora `HHmmss`
 - **Permisos opcionales**: contactos y registro de llamadas. Se pueden conceder desde el aviso de
-  la lista o desde *Ajustes → Permisos*.
+  la lista o desde *Ajustes → Permisos*. El permiso de teléfono, para llamar directamente, se pide
+  en la primera llamada o se concede también ahí.
 
 ## Interpretación de los nombres de archivo
 
@@ -285,7 +300,7 @@ y añadir el caso correspondiente a las pruebas de `FileNameParserTest`.
 | Acceso SAF al directorio | Listar, reproducir, compartir y eliminar las grabaciones | No se muestra ninguna grabación; aparece un aviso |
 | `READ_CONTACTS`       | Nombre y foto del contacto (búsqueda `PhoneLookup`)       | Se muestra solo el número, sin foto |
 | `READ_CALL_LOG`       | Tipo de llamada (entrante/saliente)                       | No se muestra el tipo de llamada |
-| `CALL_PHONE`          | Llamar desde la barra de acciones; se pide al primer toque | Se abre el marcador con el número |
+| `CALL_PHONE`          | Llamar desde la barra de acciones; se pide al primer toque o desde Ajustes | Se abre el marcador con el número |
 
 - La aplicación **no** pide permisos amplios de almacenamiento (`READ_EXTERNAL_STORAGE`,
   `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_AUDIO`). Solo accede al directorio que elige el usuario
@@ -299,10 +314,11 @@ y añadir el caso correspondiente a las pruebas de `FileNameParserTest`.
   permiso peligroso. Publicarla en Google Play exigiría la declaración y aprobación de ese
   permiso.
 - Los avisos de permisos de la lista se pueden ocultar; ocultarlos es persistente. El estado de
-  los permisos de contactos y registro de llamadas, y el botón para concederlos, siguen
+  los permisos de contactos, registro de llamadas y teléfono, y el botón para concederlos, siguen
   disponibles en *Ajustes → Permisos*. Si el usuario ha denegado uno de ellos de forma
   permanente, el botón abre la pantalla de información de la aplicación en los ajustes del
-  sistema. `CALL_PHONE` no tiene aviso ni aparece ahí.
+  sistema. `CALL_PHONE` no tiene aviso en la lista, y su tarjeta solo aparece en dispositivos que
+  pueden hacer llamadas.
 - La búsqueda de contactos usa `PhoneLookup` del sistema, que compara números según la región
   del dispositivo. Un número guardado con prefijo internacional puede no coincidir con un número
   del nombre de archivo sin prefijo si la región del dispositivo no es la del número.
