@@ -19,6 +19,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -30,8 +32,11 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -118,6 +123,8 @@ fun RecordingsScreen(
         onToggleSelection = viewModel::onToggleSelection,
         onClearSelection = viewModel::onClearSelection,
         onSwitchView = viewModel::onSwitchView,
+        onToggleFavorite = viewModel::onToggleFavorite,
+        onToggleFavoritesOnly = viewModel::onToggleFavoritesOnly,
         onOpenCaller = viewModel::onOpenCaller,
         onOpenCallerOf = viewModel::onOpenCallerOf,
         onCloseCaller = viewModel::onCloseCaller,
@@ -190,6 +197,8 @@ private fun RecordingsContent(
     onToggleSelection: (Recording) -> Unit,
     onClearSelection: () -> Unit,
     onSwitchView: () -> Unit,
+    onToggleFavorite: (Recording) -> Unit,
+    onToggleFavoritesOnly: () -> Unit,
     onOpenCaller: (CallerGroup) -> Unit,
     onOpenCallerOf: (Recording) -> Unit,
     onCloseCaller: () -> Unit,
@@ -212,6 +221,25 @@ private fun RecordingsContent(
     val callersListState = rememberLazyListState()
     val callerListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    // A list that starts or stops showing only favorites is read from the top. Done once the new
+    // list is shown: before, the lazy list would stay anchored to the item it was at. Saved, so
+    // that rotating or coming back from another screen does not scroll.
+    var scrolledFilter by rememberSaveable { mutableStateOf(false) }
+    val shownFilter = when (val content = state.content) {
+        is RecordingsUiState.Content -> content.favoritesOnly
+        is RecordingsUiState.Callers -> content.favoritesOnly
+        else -> null
+    }
+    LaunchedEffect(shownFilter) {
+        if (shownFilter == null || shownFilter == scrolledFilter) return@LaunchedEffect
+        scrolledFilter = shownFilter
+        val shownList = when {
+            state.content is RecordingsUiState.Callers -> callersListState
+            state.content.openCaller != null -> callerListState
+            else -> allListState
+        }
+        shownList.scrollToItem(0)
+    }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
@@ -221,7 +249,15 @@ private fun RecordingsContent(
             if (state.isSelecting) {
                 SelectionTopBar(state.selectedIds.size, onClearSelection, onDeleteSelected)
             } else {
-                ListTopBar(state.content, onSwitchView, onCloseCaller, onRefresh, onOpenSettings)
+                ListTopBar(
+                    content = state.content,
+                    favoritesOnly = state.favoritesOnly,
+                    onToggleFavoritesOnly = onToggleFavoritesOnly,
+                    onSwitchView = onSwitchView,
+                    onCloseCaller = onCloseCaller,
+                    onRefresh = onRefresh,
+                    onOpenSettings = onOpenSettings,
+                )
             }
         },
     ) { innerPadding ->
@@ -251,7 +287,12 @@ private fun RecordingsContent(
                         )
                     }
                     if (content.groups.isEmpty()) {
-                        NoResults(searchQuery)
+                        // Within a caller there is no search: only the filter can empty it.
+                        if (content.favoritesOnly && (content.caller != null || searchQuery.isBlank())) {
+                            NoFavorites()
+                        } else {
+                            NoResults(searchQuery)
+                        }
                     } else {
                         RecordingsList(
                             content = content,
@@ -262,6 +303,8 @@ private fun RecordingsContent(
                             onToggleActions = onToggleActions,
                             selectedIds = state.selectedIds,
                             onToggleSelection = onToggleSelection,
+                            favorites = state.favorites,
+                            onToggleFavorite = onToggleFavorite,
                             onRefresh = onRefresh,
                             onHidePermissionNotice = onHidePermissionNotice,
                             permanentlyDeniedPermissions = state.permanentlyDeniedPermissions,
@@ -288,7 +331,7 @@ private fun RecordingsContent(
                         enabled = true,
                     )
                     if (content.callers.isEmpty()) {
-                        NoResults(searchQuery)
+                        if (content.favoritesOnly && searchQuery.isBlank()) NoFavorites() else NoResults(searchQuery)
                     } else {
                         CallersList(
                             content = content,
@@ -322,6 +365,8 @@ private val RecordingsUiState.openCaller: CallerGroup?
 @Composable
 private fun ListTopBar(
     content: RecordingsUiState,
+    favoritesOnly: Boolean,
+    onToggleFavoritesOnly: () -> Unit,
     onSwitchView: () -> Unit,
     onCloseCaller: () -> Unit,
     onRefresh: () -> Unit,
@@ -348,6 +393,23 @@ private fun ListTopBar(
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         actions = {
+            if (content is RecordingsUiState.Content || content is RecordingsUiState.Callers) {
+                val toggle = withHaptic(onToggleFavoritesOnly)
+                IconToggleButton(
+                    checked = favoritesOnly,
+                    onCheckedChange = { toggle() },
+                    colors = IconButtonDefaults.iconToggleButtonColors(
+                        checkedContentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (favoritesOnly) R.drawable.ic_star else R.drawable.ic_star_outline,
+                        ),
+                        contentDescription = stringResource(R.string.favorites_only),
+                    )
+                }
+            }
             // Only between lists: there is nothing to switch while loading or on an error.
             if (caller == null && content is RecordingsUiState.Content) {
                 IconButton(onClick = withHaptic(onSwitchView)) {
@@ -416,6 +478,8 @@ private fun RecordingsList(
     onToggleActions: (Recording) -> Unit,
     selectedIds: Set<String>,
     onToggleSelection: (Recording) -> Unit,
+    favorites: Set<String>,
+    onToggleFavorite: (Recording) -> Unit,
     onRefresh: () -> Unit,
     onHidePermissionNotice: (AppPermission) -> Unit,
     permanentlyDeniedPermissions: Set<AppPermission>,
@@ -465,6 +529,8 @@ private fun RecordingsList(
                         selecting = selectedIds.isNotEmpty(),
                         selected = recording.id in selectedIds,
                         onToggleSelection = { onToggleSelection(recording) },
+                        isFavorite = recording.fileName in favorites,
+                        onToggleFavorite = { onToggleFavorite(recording) },
                         onPlay = { onPlayRecording(recording) },
                         // A number without digits gives nothing to dial.
                         onCall = onCall
@@ -573,6 +639,17 @@ private fun NoResults(searchQuery: String) {
             icon = R.drawable.ic_search,
             title = stringResource(R.string.search_no_results_title),
             message = stringResource(R.string.search_no_results_message, searchQuery.trim()),
+        )
+    }
+}
+
+@Composable
+private fun NoFavorites() {
+    ScrollableStatus {
+        StatusMessage(
+            icon = R.drawable.ic_star_outline,
+            title = stringResource(R.string.favorites_empty_title),
+            message = stringResource(R.string.favorites_empty_message),
         )
     }
 }

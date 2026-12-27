@@ -238,6 +238,73 @@ class RecordingItemTest {
     }
 
     @Test
+    fun theStarReflectsTheFavoriteStateAndCallsBack() {
+        var favorite by mutableStateOf(false)
+        composeRule.setContent {
+            RecordingItem(
+                recording,
+                durationsPending = false,
+                expanded = true,
+                isFavorite = favorite,
+                onToggleFavorite = { favorite = !favorite },
+            )
+        }
+        val star = composeRule.onNodeWithContentDescription(resources.getString(R.string.recording_favorite))
+        star.assertIsOff()
+
+        star.performClick()
+
+        star.assertIsOn()
+        composeRule.runOnIdle { assertEquals(true, favorite) }
+    }
+
+    @Test
+    fun aCardThatIsNotFavoriteHasNoStarWhileFolded() {
+        composeRule.setContent { RecordingItem(recording, durationsPending = false) }
+        listOf(R.string.recording_favorite, R.string.recording_unfavorite).forEach {
+            composeRule.onNodeWithContentDescription(resources.getString(it), useUnmergedTree = true)
+                .assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun theStarOfAFoldedFavoriteRemovesItWithoutOpeningTheCard() {
+        var favoriteToggles = 0
+        var actionToggles = 0
+        composeRule.setContent {
+            RecordingItem(
+                recording,
+                durationsPending = false,
+                isFavorite = true,
+                onToggleFavorite = { favoriteToggles++ },
+                onToggleActions = { actionToggles++ },
+            )
+        }
+
+        composeRule.onNodeWithContentDescription(resources.getString(R.string.recording_unfavorite)).performClick()
+
+        composeRule.runOnIdle {
+            assertEquals(1, favoriteToggles)
+            assertEquals(0, actionToggles)
+        }
+    }
+
+    @Test
+    fun whileSelectingTheStarOfAFavoriteIsNotAButton() {
+        composeRule.setContent {
+            RecordingItem(recording, durationsPending = false, isFavorite = true, selecting = true)
+        }
+        composeRule.onNodeWithContentDescription(
+            resources.getString(R.string.recording_unfavorite),
+            useUnmergedTree = true,
+        ).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(
+            resources.getString(R.string.recording_favorite),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+    }
+
+    @Test
     fun callButtonCallsWhenTheBarIsShown() {
         var calls = 0
         composeRule.setContent { RecordingItem(recording, durationsPending = false, expanded = true, onCall = { calls++ }) }

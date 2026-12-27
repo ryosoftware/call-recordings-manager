@@ -63,6 +63,13 @@
     <string name="recording_share">Compartir la grabación de %1$s</string>
     <string name="recording_delete">Eliminar la grabación de %1$s</string>
     <string name="recording_select">Seleccionar</string>
+    <string name="recording_favorite">Favorita</string>
+    <string name="recording_unfavorite">Quitar de favoritas</string>
+
+    <!-- Favorites -->
+    <string name="favorites_only">Mostrar solo las favoritas</string>
+    <string name="favorites_empty_title">No hay favoritas</string>
+    <string name="favorites_empty_message">Toca una grabación y después la estrella para marcarla como favorita.</string>
 
     <!-- Multiple selection -->
     <plurals name="selection_count">

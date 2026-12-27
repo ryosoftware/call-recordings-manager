@@ -22,6 +22,10 @@ data class RecordingsScreenState(
     val permanentlyDeniedPermissions: Set<AppPermission> = emptySet(),
     /** Recordings of [content] in the multiple selection. */
     val selectedIds: Set<String> = emptySet(),
+    /** File names of the favorite recordings. */
+    val favorites: Set<String> = emptySet(),
+    /** Only the favorites are asked for; never persisted. */
+    val favoritesOnly: Boolean = false,
 ) {
     val isSelecting: Boolean get() = selectedIds.isNotEmpty()
 }
@@ -87,11 +91,18 @@ sealed interface RecordingsUiState {
         val permissionNotices: Set<AppPermission> = emptySet(),
         /** Set when [groups] holds all the recordings of this caller, and only those. */
         val caller: CallerGroup? = null,
+        /**
+         * [groups] only holds favorites. Part of the content, not only of the screen state, so that
+         * the screen knows when the list it shows has changed with the filter.
+         */
+        val favoritesOnly: Boolean = false,
     ) : RecordingsUiState
 
     /** The view by caller. [callers] only holds those matching the search, if any. */
     data class Callers(
         val callers: List<CallerGroup>,
         val permissionNotices: Set<AppPermission> = emptySet(),
+        /** [callers] only holds favorites, see [Content.favoritesOnly]. */
+        val favoritesOnly: Boolean = false,
     ) : RecordingsUiState
 }

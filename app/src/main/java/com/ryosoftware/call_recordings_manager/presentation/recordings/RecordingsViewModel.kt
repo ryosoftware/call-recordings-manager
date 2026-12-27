@@ -16,6 +16,7 @@ import com.ryosoftware.call_recordings_manager.domain.model.AppPermission
 import com.ryosoftware.call_recordings_manager.domain.model.DeleteResult
 import com.ryosoftware.call_recordings_manager.domain.model.Recording
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingsView
+import com.ryosoftware.call_recordings_manager.domain.repository.FavoritesRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.SettingsRepository
 import com.ryosoftware.call_recordings_manager.domain.search.RecordingSearch
 import com.ryosoftware.call_recordings_manager.domain.usecase.DeleteRecordingUseCase
@@ -57,6 +58,7 @@ class RecordingsViewModel @Inject constructor(
     private val observeDirectoryChanges: ObserveDirectoryChangesUseCase,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     private val numberMatcher: PhoneNumberMatcher,
+    private val favoritesRepository: FavoritesRepository,
 ) : ViewModel() {
 
     private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -92,6 +94,17 @@ class RecordingsViewModel @Inject constructor(
      */
     private val openCaller = MutableStateFlow<Set<String>?>(null)
 
+    /** Only the favorites are listed. Not persisted: the app always opens showing everything. */
+    private val favoritesOnly = MutableStateFlow(false)
+
+    /**
+     * File names the list is restricted to, or null if it is not. Distinct, so that marking a
+     * favorite while everything is listed does not regroup the list.
+     */
+    private val favoritesFilter: Flow<Set<String>?> =
+        combine(favoritesOnly, favoritesRepository.favorites) { only, favorites -> favorites.takeIf { only } }
+            .distinctUntilChanged()
+
     /** Index of the last load delivered, to tell loads apart from search and view changes. */
     private var lastLoad = -1
 
@@ -106,7 +119,8 @@ class RecordingsViewModel @Inject constructor(
         searches,
         view,
         openCaller,
-    ) { load, search, view, open -> IndexedValue(load.index, load.value.show(search, view, open)) }
+        favoritesFilter,
+    ) { load, search, view, open, only -> IndexedValue(load.index, load.value.show(search, view, open, only)) }
         // Grouping and filtering thousands of recordings must not run on the main thread.
         .flowOn(defaultDispatcher)
         // Load indices restart from zero each time the flow is collected again: a remembered index
@@ -161,14 +175,20 @@ class RecordingsViewModel @Inject constructor(
             noticeSettings,
             isRefreshing,
             playerState,
-            combine(pendingDeletion, message, ::Pair),
-        ) { (content, selected), (hidden, denied), refreshing, player, (deletion, message) ->
+            combine(
+                combine(pendingDeletion, message, ::Pair),
+                combine(favoritesRepository.favorites, favoritesOnly, ::Pair),
+                ::Pair,
+            ),
+        ) { (content, selected), (hidden, denied), refreshing, player, (deletionAndMessage, favoritesState) ->
             val visible = when (content) {
                 is RecordingsUiState.Content -> content.copy(permissionNotices = content.permissionNotices - hidden)
                 is RecordingsUiState.Callers -> content.copy(permissionNotices = content.permissionNotices - hidden)
                 else -> content
             }
-            RecordingsScreenState(visible, refreshing, player, deletion, message, denied, selected)
+            val (deletion, message) = deletionAndMessage
+            val (favorites, only) = favoritesState
+            RecordingsScreenState(visible, refreshing, player, deletion, message, denied, selected, favorites, only)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecordingsScreenState())
 
     init {
@@ -239,6 +259,19 @@ class RecordingsViewModel @Inject constructor(
     fun onSearchQueryChange(query: String) {
         searchQuery = query
         searches.value = RecordingSearch(query)
+    }
+
+    /** Star of a card: marks the recording as favorite, or unmarks it. */
+    fun onToggleFavorite(recording: Recording) {
+        viewModelScope.launch {
+            val favorite = recording.fileName in favoritesRepository.favorites.first()
+            favoritesRepository.setFavorite(recording.fileName, !favorite)
+        }
+    }
+
+    /** Shows only the favorites, or everything again, leaving the rest of the screen as it is. */
+    fun onToggleFavoritesOnly() {
+        favoritesOnly.update { !it }
     }
 
     /** Manual refresh (pull-to-refresh or refresh action). */
@@ -341,7 +374,13 @@ class RecordingsViewModel @Inject constructor(
             val results = recordings.map { deleteRecording(it) }
             val gone = results.count { it.isGone }
             message.value = results.singleOrNull()?.toMessage() ?: BatchDeletion(gone, results.size - gone)
-            if (gone > 0) refreshes.tryEmit(Unit)
+            if (gone > 0) {
+                // Only here: a file missing from a listing may just be temporarily unavailable.
+                favoritesRepository.remove(
+                    recordings.filterIndexed { index, _ -> results[index].isGone }.map { it.fileName },
+                )
+                refreshes.tryEmit(Unit)
+            }
         }
     }
 
@@ -359,8 +398,14 @@ class RecordingsViewModel @Inject constructor(
      */
     private class Load(val state: RecordingsUiState, val callers: Lazy<List<CallerGroup>>)
 
-    /** What [view] shows of this load. */
-    private fun Load.show(search: RecordingSearch, view: RecordingsView?, open: Set<String>?): RecordingsUiState {
+    /** What [view] shows of this load; only the recordings named in [favorites], unless null. */
+    private fun Load.show(
+        search: RecordingSearch,
+        view: RecordingsView?,
+        open: Set<String>?,
+        favorites: Set<String>?,
+    ): RecordingsUiState {
+        val isListed = { recording: Recording -> favorites == null || recording.fileName in favorites }
         if (view == null) return RecordingsUiState.Loading
         if (state !is RecordingsUiState.Content) {
             // With no recordings left there is no caller to go back to.
@@ -371,35 +416,49 @@ class RecordingsViewModel @Inject constructor(
         if (open != null) {
             val caller = callers.value.firstOrNull { group -> group.numbers.any { it in open } }
             if (caller != null) {
-                // The search is for finding the caller: all its recordings are shown.
+                // The search is for finding the caller: all its recordings are shown. With no
+                // favorite among them it stays open, showing none.
                 return state.copy(
-                    groups = groupRecordingsByDay(caller.recordings),
+                    groups = groupRecordingsByDay(caller.recordings.filter(isListed)),
                     permissionNotices = emptySet(),
                     caller = caller,
+                    favoritesOnly = favorites != null,
                 )
             }
             openCaller.compareAndSet(open, null)
         }
-        if (view == RecordingsView.ALL) return state.filteredBy(search)
-        val matching = if (search.isActive) {
-            callers.value.filter { it.recordings.any(search::matches) }
-        } else {
-            callers.value
+        if (view == RecordingsView.ALL) {
+            val listed = if (favorites == null) state else state.keeping(isListed).copy(favoritesOnly = true)
+            return if (search.isActive) listed.keeping(search::matches) else listed
         }
-        return RecordingsUiState.Callers(matching, state.permissionNotices)
+        val listed = if (favorites == null) callers.value else callers.value.keeping(isListed)
+        val matching = if (search.isActive) {
+            listed.filter { it.recordings.any(search::matches) }
+        } else {
+            listed
+        }
+        return RecordingsUiState.Callers(matching, state.permissionNotices, favoritesOnly = favorites != null)
     }
 
     /**
-     * Only the recordings matching [search], grouped by day as before; days without matches are
-     * left out, and each header counts only the matches.
+     * Only the recordings that satisfy [predicate], grouped by day as before; days without any are
+     * left out, and each header counts only those kept.
      */
-    private fun RecordingsUiState.Content.filteredBy(search: RecordingSearch): RecordingsUiState.Content {
-        if (!search.isActive) return this
+    private fun RecordingsUiState.Content.keeping(predicate: (Recording) -> Boolean): RecordingsUiState.Content {
         val groups = groups.mapNotNull { group ->
-            group.recordings.filter(search::matches).takeIf { it.isNotEmpty() }?.let { RecordingDayGroup(group.date, it) }
+            group.recordings.filter(predicate).takeIf { it.isNotEmpty() }?.let { RecordingDayGroup(group.date, it) }
         }
         return copy(groups = groups)
     }
+
+    /**
+     * The callers with only their recordings that satisfy [predicate], leaving out those without
+     * any. Ordered again, as their latest recording may have changed.
+     */
+    private fun List<CallerGroup>.keeping(predicate: (Recording) -> Boolean): List<CallerGroup> =
+        mapNotNull { caller ->
+            caller.recordings.filter(predicate).takeIf { it.isNotEmpty() }?.let { caller.copy(recordings = it) }
+        }.sortedByDescending { it.latest.startDateTime }
 
     /** Those of [ids] that belong to a recording of this content. */
     private fun RecordingsUiState.idsAmong(ids: Set<String>): Set<String> {

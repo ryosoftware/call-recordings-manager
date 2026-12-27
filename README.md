@@ -12,6 +12,7 @@ recorder app. **The app does not record calls**: it only manages audio files tha
 - Always-visible search field above the list, by contact name or by number.
 - Playback in a panel fixed at the bottom, sharing (`ACTION_SEND`) and deletion with confirmation.
 - Multiple selection with a long press, to delete several recordings at once.
+- Favorite recordings, marked with a star, and a top-bar filter that shows only them.
 - Settings: directory (Storage Access Framework), file-name format (regular expression and date and
   time formats, with an example file name), permission status, initial view and vibration on
   touch.
@@ -118,10 +119,10 @@ Each recording in the list looks like this:
 ```
 Contact name                           Photo
 ↙ Number
-🕒 Time · duration
+🕒 Time · duration                         ★    (only on favorites)
 📄 File type · size                             (only after tapping the card)
 ─────────────────────────────────────────────   (divider and bar only after tapping the card)
-         ▶   Call   Contact   Share   Delete
+      ▶   Call   Contact   ☆   Share   Delete
 ```
 
 - Without a contact, the number takes the first line and is not repeated.
@@ -134,9 +135,10 @@ Contact name                           Photo
   if it cannot be read.
 - While a card is open it also shows the file type (its extension, e.g. "M4A") and size.
 - Tapping a card shows or hides its action bar, separated by a horizontal line: ▶ (pause while
-  playing), call, all the recordings of that contact or number, share and delete (with
-  confirmation), aligned to the right. Only one card shows it at a time, and it stays open after
-  using an action. Playback only starts from the ▶ of the bar; tapping the card never plays.
+  playing), call, all the recordings of that contact or number, favorite, share and delete (with
+  confirmation), aligned to the right (on narrow screens they wrap to a second line). Only one card
+  shows it at a time, and it stays open after using an action. Playback only starts from the ▶ of
+  the bar; tapping the card never plays.
 - The call icon only appears on devices that can make voice calls.
 - A long press on a card starts multiple selection: cards show a checkbox, a tap selects or
   unselects them, and the top bar shows the number selected, ✕ and delete (with a confirmation
@@ -177,6 +179,18 @@ The player is a panel fixed at the bottom while a recording is loaded:
 - Errors (missing file, no permission, unsupported format) hide play/pause and replace the position
   bar with a message.
   The no-permission one also has a button that opens *Settings*, to select the folder again.
+
+### Favorites
+
+- The star in the action bar of a recording marks or unmarks it as a favorite. Recordings are not
+  favorites by default.
+- A favorite also shows a star at the end of its time line, whether the card is open or not; tapping
+  it removes the favorite (during multiple selection it just selects the card).
+- The star in the top bar shows only the favorites, combined with the search. In the view by contact
+  it lists the callers with some favorite, counting only those, and an open caller shows only its
+  favorites. It is always off when the app opens.
+- Favorites are remembered by file name, so they survive selecting the folder again. Deleting a
+  recording from the app removes its favorite.
 
 ### View by contact
 

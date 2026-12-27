@@ -10,10 +10,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -22,6 +26,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
@@ -62,10 +68,10 @@ import kotlinx.coroutines.flow.first
  * ```
  * Name                      Photo
  * ↙ Number
- * Time · Duration
+ * Time · Duration               ★   <- star only when [isFavorite]
  * File type · Size                  <- only when [expanded]
  * ─────────────────────────────     <- divider and action bar, only when [expanded]
- *        ▶   Call   Caller   Share   Delete
+ *        ▶   Call   Caller   Favorite   Share   Delete
  * ```
  *
  * - Without a known contact, the number takes the name's place and is not repeated.
@@ -85,6 +91,9 @@ import kotlinx.coroutines.flow.first
  * @param onCall null when calls are not possible: no button.
  * @param onShowCaller shows all the recordings of this contact or number; null when they are
  *   already what is listed: no button.
+ * @param isFavorite state of the star of the bar; also shows the star of the time line.
+ * @param onToggleFavorite either star was tapped (the one of the time line is not a button while
+ *   selecting).
  * @param onShare / onDelete actions of the bar (deletion is confirmed by the caller).
  * @param expanded the action bar is shown.
  * @param onToggleActions the card was tapped to show or hide the bar.
@@ -110,6 +119,8 @@ fun RecordingItem(
     selecting: Boolean = false,
     selected: Boolean = false,
     onToggleSelection: () -> Unit = {},
+    isFavorite: Boolean = false,
+    onToggleFavorite: () -> Unit = {},
 ) {
     val title = recording.contact?.displayName ?: recording.phoneNumber
     val showNumber = recording.contact != null
@@ -233,10 +244,17 @@ fun RecordingItem(
                 }
 
                 // Row 3: time and duration. Already part of the item description read by screen readers.
-                TimeLine(
-                    text = "$time · $durationText",
-                    modifier = Modifier.padding(top = 12.dp).clearAndSetSemantics { },
-                )
+                Row(
+                    modifier = Modifier.padding(top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TimeLine(
+                        text = "$time · $durationText",
+                        modifier = Modifier.weight(1f).clearAndSetSemantics { },
+                    )
+                    // Stays while the card is open, so that nothing moves.
+                    if (isFavorite) FavoriteMark(selecting, onToggleFavorite)
+                }
 
                 // Row 4: file type and size, only while the card is open.
                 AnimatedVisibility(
@@ -279,6 +297,8 @@ fun RecordingItem(
                     onPlay = onPlay,
                     onCall = onCall,
                     onShowCaller = onShowCaller,
+                    isFavorite = isFavorite,
+                    onToggleFavorite = onToggleFavorite,
                     onShare = onShare,
                     onDelete = onDelete,
                 )
@@ -287,7 +307,35 @@ fun RecordingItem(
     }
 }
 
-/** Action bar of a recording: play/pause, call, the caller's recordings, share and delete. */
+/** Star at the end of the time line of a favorite; tapping it removes the favorite. */
+@Composable
+private fun FavoriteMark(selecting: Boolean, onRemove: () -> Unit) {
+    val icon: @Composable (description: Int) -> Unit = { description ->
+        Icon(
+            painter = painterResource(R.drawable.ic_star),
+            contentDescription = stringResource(description),
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(CALL_TYPE_ICON_SIZE),
+        )
+    }
+    if (selecting) {
+        // Not a button: a tap here selects the card.
+        icon(R.string.recording_favorite)
+        return
+    }
+    // Takes only the icon's size, so that marking a recording does not make its card grow. The
+    // button overflows it, centred, to keep its touch target: nothing in between clips, and the
+    // overflow stays within the card's padding (16 dp at the side). The card itself clips to its
+    // shape, which below only trims the very edge of the target, not the 40 dp ripple.
+    Box(modifier = Modifier.size(CALL_TYPE_ICON_SIZE), contentAlignment = Alignment.Center) {
+        IconButton(onClick = withHaptic(onRemove), modifier = Modifier.requiredSize(48.dp)) {
+            icon(R.string.recording_unfavorite)
+        }
+    }
+}
+
+/** Action bar of a recording:play/pause, call, the caller's recordings, favorite, share and delete. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecordingActions(
     title: String,
@@ -295,14 +343,18 @@ private fun RecordingActions(
     onPlay: (() -> Unit)?,
     onCall: (() -> Unit)?,
     onShowCaller: (() -> Unit)?,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    // Wraps: six buttons do not fit a narrow screen or a large display size, and a plain row would
+    // squeeze the last one.
+    FlowRow(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 4.dp, bottom = 4.dp),
+            .padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.End,
     ) {
         IconButton(onClick = withHaptic { onPlay?.invoke() }, enabled = onPlay != null) {
@@ -329,6 +381,20 @@ private fun RecordingActions(
                     contentDescription = stringResource(R.string.recording_show_caller, title),
                 )
             }
+        }
+        val toggleFavorite = withHaptic(onToggleFavorite)
+        IconToggleButton(
+            checked = isFavorite,
+            onCheckedChange = { toggleFavorite() },
+            colors = IconButtonDefaults.iconToggleButtonColors(
+                checkedContentColor = MaterialTheme.colorScheme.primary,
+            ),
+        ) {
+            Icon(
+                painter = painterResource(if (isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline),
+                // The toggle announces whether it is on.
+                contentDescription = stringResource(R.string.recording_favorite),
+            )
         }
         IconButton(onClick = withHaptic(onShare)) {
             Icon(

@@ -142,14 +142,24 @@ Do not reopen these. Ask before changing any of them.
   omitted; full words only for screen readers); line 4, only while the action bar is shown,
   "file type · size" after a file icon (extension in upper case, locale-aware size; what is unknown
   is left out); action bar, under a horizontal divider that shows and hides with it, hidden by
-  default (play/pause, call, all the recordings of the contact or number, share, delete, icon only,
-  aligned right; no 3-dot menu). Call: `CALL_PHONE` is requested
+  default (play/pause, call, all the recordings of the contact or number, favorite, share, delete,
+  icon only, aligned right, wrapping when they do not fit; no 3-dot menu). Call: `CALL_PHONE` is requested
   on tap (granted: direct call; denied: dialer); no icon without voice telephony; the permission
   also has its card in Settings, but no notice in the list. The button for all the recordings opens
   the caller as the view by contact does (not shown inside an open caller). Tapping the card shows
   or hides the bar, never starts playback; one card open at a time; it stays open after an action
   and across reloads, searches and rotation (not persisted). PLAY exists only in the bar. No photo
   or no permission: no photo and no placeholder.
+- Favorites: a star toggle in the action bar (filled, accent colour when on); recordings are not
+  favorites by default. A favorite also shows a filled accent star at the right end of the time
+  line, folded or open, and nothing otherwise; tapping it removes the favorite (not a button while
+  selecting: the tap selects). It takes only the icon's size, with a 48 dp touch target. Stored
+  by file name (`FavoritesRepository`, DataStore), so they survive picking the folder again; only
+  deleting from the app removes one, not a file missing from the folder: no automatic purge (the
+  user decided so). A top-bar star shows only the favorites, also inside an open caller and in the view by
+  contact (callers with some favorite; count and latest date of the favorites); it is off each time
+  the app opens (never persisted). It combines with the search; an open caller without favorites
+  stays open. Empty state "No favorites".
 - Multiple selection: a long press on a card enters it (folding any open bar); tap or long press
   toggles; no action bar and no playback from cards; unselecting the last one, ✕ or system back
   leaves it. Top bar: ✕, "N selected" and delete (the only action for now) instead of refresh and

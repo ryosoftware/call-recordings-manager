@@ -14,6 +14,8 @@ gestiona los archivos de audio que ya existen.
 - Buscador siempre visible sobre la lista, por nombre del contacto o por número.
 - Reproducción en un panel fijo inferior, compartir (`ACTION_SEND`) y eliminar con confirmación.
 - Selección múltiple con una pulsación larga, para eliminar varias grabaciones a la vez.
+- Grabaciones favoritas, marcadas con una estrella, y un filtro en la barra superior que muestra
+  solo esas.
 - Ajustes: directorio (Storage Access Framework), formato del nombre de archivo (expresión regular
   y formatos de fecha y hora, con un ejemplo de nombre), estado de los permisos, vista inicial y
   vibración al tocar.
@@ -122,10 +124,10 @@ Cada grabación de la lista se muestra así:
 ```
 Nombre del contacto                    Foto
 ↙ Número
-🕒 Hora · duración
+🕒 Hora · duración                         ★    (solo en las favoritas)
 📄 Tipo de archivo · tamaño                     (solo tras tocar la ficha)
 ─────────────────────────────────────────────   (línea y barra solo tras tocar la ficha)
-  ▶   Llamar   Contacto   Compartir   Eliminar
+  ▶   Llamar   Contacto   ☆   Compartir   Eliminar
 ```
 
 - Sin contacto, el número ocupa la primera línea y no se repite.
@@ -139,9 +141,10 @@ Nombre del contacto                    Foto
 - Mientras una ficha está abierta muestra además el tipo de archivo (su extensión, p. ej. «M4A») y
   el tamaño.
 - Tocar una ficha muestra u oculta su barra de acciones, separada por una línea horizontal: ▶
-  (pausa mientras suena), llamar, ver todas las grabaciones de ese contacto o número, compartir y
-  eliminar (con confirmación), alineadas a la derecha. Solo una ficha la muestra a la vez, y sigue
-  abierta después de usar una acción. La reproducción solo empieza con el ▶ de la barra; tocar la
+  (pausa mientras suena), llamar, ver todas las grabaciones de ese contacto o número, favorita,
+  compartir y eliminar (con confirmación), alineadas a la derecha (en pantallas estrechas pasan a
+  una segunda línea). Solo una ficha la muestra a la vez, y sigue abierta después de usar una
+  acción. La reproducción solo empieza con el ▶ de la barra; tocar la
   ficha nunca reproduce.
 - El icono de llamar solo aparece en dispositivos que pueden hacer llamadas de voz.
 - Una pulsación larga en una ficha inicia la selección múltiple: las fichas muestran una casilla,
@@ -184,6 +187,18 @@ El reproductor es un panel fijo en la parte inferior mientras hay una grabación
   reproducir/pausar y sustituyen la barra de posición por un mensaje.
   El de falta de permiso tiene además un botón que abre *Ajustes*, para volver a seleccionar la
   carpeta.
+
+### Favoritas
+
+- La estrella de la barra de acciones de una grabación la marca o desmarca como favorita. Por
+  defecto las grabaciones no son favoritas.
+- Una favorita muestra además una estrella al final de la línea de la hora, esté la ficha abierta o
+  no; tocarla le quita la marca (durante la selección múltiple solo selecciona la ficha).
+- La estrella de la barra superior muestra solo las favoritas, combinadas con la búsqueda. En la
+  vista por contacto aparecen los que tienen alguna favorita, contando solo esas, y un contacto
+  abierto muestra solo las suyas. Al abrir la aplicación está siempre desmarcada.
+- Las favoritas se recuerdan por el nombre del archivo, así que se conservan al volver a
+  seleccionar la carpeta. Eliminar una grabación desde la aplicación borra su marca.
 
 ### Vista por contacto
 

@@ -63,6 +63,13 @@
     <string name="recording_share">Share the recording of %1$s</string>
     <string name="recording_delete">Delete the recording of %1$s</string>
     <string name="recording_select">Select</string>
+    <string name="recording_favorite">Favorite</string>
+    <string name="recording_unfavorite">Remove from favorites</string>
+
+    <!-- Favorites -->
+    <string name="favorites_only">Show only favorites</string>
+    <string name="favorites_empty_title">No favorites</string>
+    <string name="favorites_empty_message">Tap a recording and then the star to mark it as a favorite.</string>
 
     <!-- Multiple selection -->
     <plurals name="selection_count">

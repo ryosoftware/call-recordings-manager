@@ -18,6 +18,7 @@ import com.ryosoftware.call_recordings_manager.testing.FakeAudioDurationReposito
 import com.ryosoftware.call_recordings_manager.testing.FakeAudioPlayer
 import com.ryosoftware.call_recordings_manager.testing.FakeCallLogRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeContactRepository
+import com.ryosoftware.call_recordings_manager.testing.FakeFavoritesRepository
 import com.ryosoftware.call_recordings_manager.testing.FakePermissionRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeRecordingFileRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeSettingsRepository
@@ -54,6 +55,7 @@ class RecordingsViewModelTest {
     private val contacts = FakeContactRepository()
     private val callLog = FakeCallLogRepository()
     private val player = FakeAudioPlayer()
+    private val favorites = FakeFavoritesRepository()
 
     private fun viewModel(
         defaultDispatcher: CoroutineDispatcher = mainDispatcherRule.testDispatcher,
@@ -65,6 +67,7 @@ class RecordingsViewModelTest {
         ObserveDirectoryChangesUseCase(settings, files),
         defaultDispatcher,
         { a, b -> a == b },
+        favorites,
     )
 
     private fun file(name: String) = audioFile(name).also { durations.known[it.id] = Duration.ofSeconds(10) }
@@ -954,6 +957,160 @@ class RecordingsViewModelTest {
             viewModel.hidePermissionNotice(AppPermission.CONTACTS)
 
             awaitCallers { it.permissionNotices.isEmpty() }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `marking and unmarking a favorite is stored and published`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val recording = loadedRecordings(this).first()
+
+            viewModel.onToggleFavorite(recording)
+            val marked = expectMostRecentItem()
+            assertEquals(setOf(recording.fileName), marked.favorites)
+            assertEquals(setOf(recording.fileName), favorites.current)
+            // Everything is still listed.
+            assertEquals(3, (marked.content as RecordingsUiState.Content).groups.single().count)
+
+            viewModel.onToggleFavorite(recording)
+            assertEquals(emptySet<String>(), expectMostRecentItem().favorites)
+            assertEquals(emptySet<String>(), favorites.current)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the favorites filter is off at start, even if a previous ViewModel had it on`() = runTest {
+        files.listing = threeFiles()
+        val first = viewModel()
+        first.uiState.test {
+            loadedRecordings(this)
+            assertFalse(first.uiState.value.favoritesOnly)
+            first.onToggleFavoritesOnly()
+            assertTrue(expectMostRecentItem().favoritesOnly)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        val second = viewModel()
+        second.uiState.test {
+            assertEquals(3, loadedRecordings(this).size)
+            assertFalse(second.uiState.value.favoritesOnly)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the favorites filter lists only favorites, leaving out other days, and combines with the search`() = runTest {
+        files.listing = FileListing.Files(
+            listOf(
+                file("CallRecord_20261215-100000_684.m4a"),
+                file("CallRecord_20261216-090000_600.m4a"),
+                file("CallRecord_20261217-090000_700.m4a"),
+            ),
+        )
+        favorites.setFavorite("CallRecord_20261215-100000_684.m4a", true)
+        favorites.setFavorite("CallRecord_20261216-090000_600.m4a", true)
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            loadedRecordings(this)
+
+            viewModel.onToggleFavoritesOnly()
+            val filtered = awaitList { it.favoritesOnly }
+            assertEquals(listOf(LocalDate.of(2026, 12, 16), LocalDate.of(2026, 12, 15)), filtered.groups.map { it.date })
+
+            viewModel.onSearchQueryChange("684")
+            val found = awaitList { it.groups.size == 1 }
+            assertEquals(listOf("684"), found.groups.single().recordings.map { it.phoneNumber })
+
+            // A match that is not a favorite is not listed.
+            viewModel.onSearchQueryChange("700")
+            assertTrue(awaitList { it.groups.isEmpty() }.favoritesOnly)
+
+            viewModel.onSearchQueryChange("")
+            viewModel.onToggleFavoritesOnly()
+            assertEquals(3, awaitList { !it.favoritesOnly && it.groups.size == 3 }.groups.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `unmarking with the filter on removes the recording from the list`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val (newest, middle) = loadedRecordings(this)
+            viewModel.onToggleFavorite(newest)
+            viewModel.onToggleFavorite(middle)
+            viewModel.onToggleFavoritesOnly()
+            awaitList { it.favoritesOnly && it.groups.single().count == 2 }
+
+            viewModel.onToggleFavorite(newest)
+
+            val content = awaitList { it.groups.single().count == 1 }
+            assertEquals(listOf(middle.id), content.groups.single().recordings.map { it.id })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `with the filter on, callers and open callers hold only favorites`() = runTest {
+        files.listing = FileListing.Files(
+            listOf(
+                file("CallRecord_20261216-090000_600.m4a"),
+                file("CallRecord_20261216-100000_700.m4a"),
+                file("CallRecord_20261216-110000_600.m4a"),
+                file("CallRecord_20261216-120000_800.m4a"),
+            ),
+        )
+        favorites.setFavorite("CallRecord_20261216-090000_600.m4a", true)
+        favorites.setFavorite("CallRecord_20261216-100000_700.m4a", true)
+        settings.setInitialView(RecordingsView.BY_CALLER)
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            assertEquals(3, awaitCallers().callers.size)
+
+            viewModel.onToggleFavoritesOnly()
+            val callers = awaitCallers { it.favoritesOnly }.callers
+            // Ordered by the latest favorite, and counting only the favorites.
+            assertEquals(listOf("700", "600"), callers.map { it.number })
+            assertEquals(listOf(1, 1), callers.map { it.count })
+
+            viewModel.onOpenCaller(callers.last())
+            val open = awaitList { it.caller != null }
+            assertEquals(
+                listOf("CallRecord_20261216-090000_600.m4a"),
+                open.groups.single().recordings.map { it.fileName },
+            )
+
+            // Without favorites left, the caller stays open.
+            viewModel.onToggleFavorite(open.groups.single().recordings.single())
+            val empty = awaitList { it.groups.isEmpty() }
+            assertEquals("600", empty.caller!!.number)
+
+            viewModel.onToggleFavoritesOnly()
+            assertEquals(2, awaitList { !it.favoritesOnly }.groups.single().count)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `deleting a recording removes its favorite, unless the deletion fails`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val recordings = loadedRecordings(this)
+            recordings.forEach(viewModel::onToggleFavorite)
+            files.deleteResults[recordings[1].uri] = DeleteResult.NOT_FOUND
+            files.deleteResults[recordings[2].uri] = DeleteResult.FAILED
+            recordings.forEach(viewModel::onToggleSelection)
+            viewModel.onRequestDeleteSelected()
+
+            viewModel.onConfirmDelete()
+
+            assertEquals(setOf(recordings[2].fileName), favorites.current)
             cancelAndIgnoreRemainingEvents()
         }
     }
