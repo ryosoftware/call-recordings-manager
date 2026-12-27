@@ -1,5 +1,6 @@
 package com.ryosoftware.call_recordings_manager.presentation.recordings.components
 
+import android.text.format.Formatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -31,6 +32,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -61,6 +63,7 @@ import kotlinx.coroutines.flow.first
  * Name                      Photo
  * ↙ Number
  * Time · Duration
+ * File type · Size                  <- only when [expanded]
  * ─────────────────────────────     <- divider and action bar, only when [expanded]
  *        ▶   Call   Caller   Share   Delete
  * ```
@@ -73,6 +76,8 @@ import kotlinx.coroutines.flow.first
  * - Playback starts only from the play button of the bar; tapping the card shows or hides the bar.
  * - A long press selects the card. In multiple selection it shows a checkbox, a tap toggles the
  *   selection and there is no action bar.
+ *
+ * - The file line leaves out what is unknown, and is not shown if nothing is known.
  *
  * @param isPlaying this recording is playing: the play button becomes a pause button.
  * @param isLoaded loaded in the player, playing or paused: the card is highlighted.
@@ -116,6 +121,12 @@ fun RecordingItem(
     val durationDescription = recording.audioDuration?.let { durationInWords(it) } ?: stringResource(
         if (durationsPending) R.string.recording_duration_pending else R.string.recording_duration_unknown,
     )
+    // What is unknown is left out; empty when nothing is known.
+    val context = LocalContext.current
+    val fileInfo = listOfNotNull(
+        recording.fileType,
+        recording.sizeBytes?.let { Formatter.formatShortFileSize(context, it) },
+    ).joinToString(" · ")
     val toggleLabel = stringResource(
         if (expanded) R.string.recording_hide_actions else R.string.recording_show_actions,
     )
@@ -226,6 +237,22 @@ fun RecordingItem(
                     text = "$time · $durationText",
                     modifier = Modifier.padding(top = 12.dp).clearAndSetSemantics { },
                 )
+
+                // Row 4: file type and size, only while the card is open.
+                AnimatedVisibility(
+                    visible = expanded && !selecting && fileInfo.isNotEmpty(),
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    IconLine(
+                        icon = R.drawable.ic_file,
+                        text = fileInfo,
+                        // Merged into the card's announcement, without the icon's node.
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clearAndSetSemantics { contentDescription = fileInfo },
+                    )
+                }
             }
         }
 

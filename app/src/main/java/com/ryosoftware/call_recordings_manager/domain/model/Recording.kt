@@ -2,6 +2,7 @@ package com.ryosoftware.call_recordings_manager.domain.model
 
 import java.time.Duration
 import java.time.LocalDateTime
+import java.util.Locale
 
 /**
  * An audio file whose name was successfully interpreted with the configured pattern.
@@ -14,6 +15,7 @@ import java.time.LocalDateTime
  * @property audioDuration duration of the audio file; null while unknown or if it cannot be read.
  * @property call the call this recording belongs to, if it could be associated unambiguously.
  * @property contact contact owning [phoneNumber], if known.
+ * @property sizeBytes size of the audio file; null if the storage does not report it.
  */
 data class Recording(
     val id: String,
@@ -25,7 +27,19 @@ data class Recording(
     val audioDuration: Duration? = null,
     val call: PhoneCall? = null,
     val contact: ContactInfo? = null,
+    val sizeBytes: Long? = null,
 ) {
     /** Call direction, derived from the associated call; null when there is no reliable association. */
     val callType: CallType? get() = call?.type
+
+    /**
+     * Extension of [fileName] in upper case ("M4A"), which tells users more than the MIME type;
+     * null when the name has none. A leading dot marks a hidden file, not an extension.
+     */
+    val fileType: String?
+        get() {
+            val dot = fileName.lastIndexOf('.')
+            if (dot <= 0 || dot == fileName.lastIndex) return null
+            return fileName.substring(dot + 1).uppercase(Locale.ROOT)
+        }
 }

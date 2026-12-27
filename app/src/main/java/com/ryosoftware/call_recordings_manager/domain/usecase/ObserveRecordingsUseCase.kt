@@ -143,6 +143,7 @@ class ObserveRecordingsUseCase @Inject constructor(
             mimeType = file.mimeType,
             startDateTime = result.value.startDateTime,
             phoneNumber = result.value.phoneNumber,
+            sizeBytes = file.sizeBytes,
         )
     }
 

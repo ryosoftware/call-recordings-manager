@@ -139,9 +139,11 @@ Do not reopen these. Ask before changing any of them.
   (on line 1 when there is no contact); the number below has the same text style as the name but is
   neither bold nor accented; line 3 "time · duration" after a clock icon (same size as
   the arrow), 12 dp below the number, the duration **with unit symbols** ("4 min 3 s", zero units
-  omitted; full words only for screen readers); action bar, under a horizontal divider that shows
-  and hides with it, hidden by default (play/pause, call, all the recordings of the contact or
-  number, share, delete, icon only, aligned right; no 3-dot menu). Call: `CALL_PHONE` is requested
+  omitted; full words only for screen readers); line 4, only while the action bar is shown,
+  "file type · size" after a file icon (extension in upper case, locale-aware size; what is unknown
+  is left out); action bar, under a horizontal divider that shows and hides with it, hidden by
+  default (play/pause, call, all the recordings of the contact or number, share, delete, icon only,
+  aligned right; no 3-dot menu). Call: `CALL_PHONE` is requested
   on tap (granted: direct call; denied: dialer); no icon without voice telephony; the permission
   also has its card in Settings, but no notice in the list. The button for all the recordings opens
   the caller as the view by contact does (not shown inside an open caller). Tapping the card shows

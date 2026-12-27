@@ -1,5 +1,6 @@
 package com.ryosoftware.call_recordings_manager.presentation.recordings.components
 
+import android.text.format.Formatter
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,10 @@ import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class RecordingItemTest {
+
+    private companion object {
+        const val SIZE = 1_234_567L
+    }
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -157,6 +162,42 @@ class RecordingItemTest {
 
     private fun hasState(description: String) =
         SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, description)
+
+    @Test
+    fun fileTypeAndSizeAreShownOnlyWhileExpanded() {
+        var expanded by mutableStateOf(false)
+        composeRule.setContent {
+            RecordingItem(recording.copy(sizeBytes = SIZE), durationsPending = false, expanded = expanded)
+        }
+        val line = "M4A · ${formattedSize()}"
+        composeRule.onNodeWithContentDescription("M4A", substring = true, useUnmergedTree = true).assertDoesNotExist()
+
+        expanded = true
+        composeRule.onNodeWithContentDescription(line, useUnmergedTree = true).assertIsDisplayed()
+        // Also part of what is announced for the card.
+        composeRule.onNodeWithContentDescription(line).assertIsDisplayed()
+
+        expanded = false
+        composeRule.onNodeWithContentDescription("M4A", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theFileLineShowsOnlyWhatIsKnown() {
+        var shown by mutableStateOf(recording)
+        composeRule.setContent { RecordingItem(shown, durationsPending = false, expanded = true) }
+        composeRule.onNodeWithContentDescription("M4A", useUnmergedTree = true).assertIsDisplayed()
+
+        shown = recording.copy(fileName = "call", sizeBytes = SIZE)
+        composeRule.onNodeWithContentDescription(formattedSize(), useUnmergedTree = true).assertIsDisplayed()
+
+        shown = recording.copy(fileName = "call")
+        composeRule.onNodeWithContentDescription("M4A", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(formattedSize(), substring = true, useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    private fun formattedSize() =
+        Formatter.formatShortFileSize(InstrumentationRegistry.getInstrumentation().targetContext, SIZE)
 
     @Test
     fun playButtonStartsPlaybackAndBecomesPauseWhilePlaying() {

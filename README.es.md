@@ -123,6 +123,7 @@ Cada grabación de la lista se muestra así:
 Nombre del contacto                    Foto
 ↙ Número
 🕒 Hora · duración
+📄 Tipo de archivo · tamaño                     (solo tras tocar la ficha)
 ─────────────────────────────────────────────   (línea y barra solo tras tocar la ficha)
   ▶   Llamar   Contacto   Compartir   Eliminar
 ```
@@ -135,6 +136,8 @@ Nombre del contacto                    Foto
 - La duración se escribe con símbolos de unidad, omitiendo las unidades que valen cero: «3 s»,
   «4 min 3 s», «2 h 3 s» (los lectores de pantalla la leen con las palabras completas). Mientras
   se calcula se muestra «…», y «—» si no se puede leer.
+- Mientras una ficha está abierta muestra además el tipo de archivo (su extensión, p. ej. «M4A») y
+  el tamaño.
 - Tocar una ficha muestra u oculta su barra de acciones, separada por una línea horizontal: ▶
   (pausa mientras suena), llamar, ver todas las grabaciones de ese contacto o número, compartir y
   eliminar (con confirmación), alineadas a la derecha. Solo una ficha la muestra a la vez, y sigue

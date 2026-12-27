@@ -119,6 +119,7 @@ Each recording in the list looks like this:
 Contact name                           Photo
 ↙ Number
 🕒 Time · duration
+📄 File type · size                             (only after tapping the card)
 ─────────────────────────────────────────────   (divider and bar only after tapping the card)
          ▶   Call   Contact   Share   Delete
 ```
@@ -131,6 +132,7 @@ Contact name                           Photo
 - The duration is written with unit symbols, leaving out units that are zero: "3 s", "4 min 3 s",
   "2 h 3 s" (screen readers say it in full words). While it is being read, "…" is shown, and "—"
   if it cannot be read.
+- While a card is open it also shows the file type (its extension, e.g. "M4A") and size.
 - Tapping a card shows or hides its action bar, separated by a horizontal line: ▶ (pause while
   playing), call, all the recordings of that contact or number, share and delete (with
   confirmation), aligned to the right. Only one card shows it at a time, and it stays open after
