@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -122,6 +123,53 @@ class DataStoreSettingsRepositoryTest {
             reloaded.settings.first(),
         )
         reloadedJob.cancelAndJoin()
+    }
+
+    @Test
+    fun `automatic deletion is off by default and the days are read back after a restart`() = runTest {
+        val file = File(folder.root, "autodelete.preferences_pb")
+
+        val (first, firstJob) = openRepository(file)
+        assertNull(first.settings.first().autoDeleteDays)
+        first.setAutoDeleteDays(45)
+        firstJob.cancelAndJoin()
+
+        val (reloaded, reloadedJob) = openRepository(file)
+        assertEquals(45, reloaded.settings.first().autoDeleteDays)
+        reloaded.setAutoDeleteDays(null)
+        assertNull(reloaded.settings.first().autoDeleteDays)
+        reloadedJob.cancelAndJoin()
+    }
+
+    @Test
+    fun `days out of range read as off`() = runTest {
+        val (repository, job) = openRepository(File(folder.root, "range.preferences_pb"))
+
+        listOf(0, -1, 10_000).forEach {
+            repository.setAutoDeleteDays(it)
+            assertNull(repository.settings.first().autoDeleteDays)
+        }
+        job.cancelAndJoin()
+    }
+
+    @Test
+    fun `changing the folder or the pattern turns automatic deletion off, storing the same ones does not`() = runTest {
+        val (repository, job) = openRepository(File(folder.root, "change.preferences_pb"))
+        repository.setDirectoryUri("content://tree/one")
+
+        repository.setAutoDeleteDays(30)
+        repository.setDirectoryUri("content://tree/one")
+        // The default, not stored yet: the effective value is the same.
+        repository.setFileNamePattern(FileNamePatternConfig.DEFAULT)
+        assertEquals(30, repository.settings.first().autoDeleteDays)
+
+        repository.setDirectoryUri("content://tree/two")
+        assertNull(repository.settings.first().autoDeleteDays)
+
+        repository.setAutoDeleteDays(30)
+        repository.setFileNamePattern(FileNamePatternConfig.DEFAULT.copy(dateFormat = "uuuuMMdd"))
+        assertNull(repository.settings.first().autoDeleteDays)
+        job.cancelAndJoin()
     }
 
     @Test

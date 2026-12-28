@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import com.ryosoftware.call_recordings_manager.di.DefaultDispatcher
+import com.ryosoftware.call_recordings_manager.domain.model.AUTO_DELETE_DAYS_RANGE
 import com.ryosoftware.call_recordings_manager.domain.model.AppPermission
 import com.ryosoftware.call_recordings_manager.domain.model.FileNamePatternConfig
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingsView
@@ -16,11 +17,13 @@ import com.ryosoftware.call_recordings_manager.domain.parser.PatternValidationRe
 import com.ryosoftware.call_recordings_manager.domain.repository.RecordingFileRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.PermissionRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.SettingsRepository
+import com.ryosoftware.call_recordings_manager.domain.usecase.AutoDeleteRecordingsUseCase
 import com.ryosoftware.call_recordings_manager.domain.usecase.ChangeRecordingDirectoryUseCase
 import com.ryosoftware.call_recordings_manager.domain.usecase.SaveFileNamePatternUseCase
 import com.ryosoftware.call_recordings_manager.domain.usecase.SavePatternResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,6 +49,7 @@ class SettingsViewModel @Inject constructor(
     private val changeRecordingDirectory: ChangeRecordingDirectoryUseCase,
     private val saveFileNamePattern: SaveFileNamePatternUseCase,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
+    private val autoDeleteRecordings: AutoDeleteRecordingsUseCase,
 ) : ViewModel() {
 
     private val settings = settingsRepository.settings
@@ -65,6 +69,10 @@ class SettingsViewModel @Inject constructor(
     private val message = MutableStateFlow<SettingsMessage?>(null)
     private val directoryRefresh = MutableStateFlow(0)
     private val permissionRefresh = MutableStateFlow(0)
+    private val autoDeleteDialog = MutableStateFlow<AutoDeleteDialogState?>(null)
+
+    /** Loads the preview of the open dialog; cancelled with it, so that a late one is ignored. */
+    private var previewJob: Job? = null
 
     init {
         viewModelScope.launch { setDraft(settings.first().fileNamePattern) }
@@ -119,6 +127,8 @@ class SettingsViewModel @Inject constructor(
 
     private val initialView = settings.map { it.initialView }.distinctUntilChanged()
 
+    private val autoDelete = settings.map { AutoDeleteUiState(it.autoDeleteDays) }.distinctUntilChanged()
+
     val uiState: StateFlow<SettingsUiState> =
         combine(
             directoryState,
@@ -126,8 +136,14 @@ class SettingsViewModel @Inject constructor(
             directoryUri,
             message,
             // combine takes at most five flows.
-            combine(permissionsState, hapticFeedback, initialView, ::Triple),
-        ) { directory, pattern, uri, message, (permissions, haptics, view) ->
+            combine(
+                combine(permissionsState, hapticFeedback, initialView, ::Triple),
+                combine(autoDelete, autoDeleteDialog, ::Pair),
+                ::Pair,
+            ),
+        ) { directory, pattern, uri, message, (preferences, automaticDeletion) ->
+            val (permissions, haptics, view) = preferences
+            val (autoDeletion, dialog) = automaticDeletion
             SettingsUiState(
                 directory = directory,
                 pattern = pattern,
@@ -136,6 +152,8 @@ class SettingsViewModel @Inject constructor(
                 permissions = permissions,
                 hapticFeedback = haptics,
                 initialView = view,
+                autoDelete = autoDeletion,
+                autoDeleteDialog = dialog,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -195,5 +213,41 @@ class SettingsViewModel @Inject constructor(
 
     fun onMessageShown() {
         message.value = null
+    }
+
+    /** Opens the dialog that turns the automatic deletion on, or changes its age. */
+    fun onSetUpAutoDelete() {
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
+            val dialog = AutoDeleteDialogState(settings.first().autoDeleteDays)
+            autoDeleteDialog.value = dialog
+            val preview = withContext(defaultDispatcher) { autoDeleteRecordings.preview() }
+            autoDeleteDialog.value = dialog.copy(
+                preview = preview?.let(AutoDeletionPreviewState::Loaded) ?: AutoDeletionPreviewState.Unreadable,
+            )
+        }
+    }
+
+    fun onCancelAutoDelete() {
+        previewJob?.cancel()
+        autoDeleteDialog.value = null
+    }
+
+    /**
+     * Stores the age and deletes what is due. Only after the preview has been shown. If the screen
+     * is left before the deletion ends, the check of the recordings screen completes it.
+     */
+    fun onConfirmAutoDelete(days: Int) {
+        if (days !in AUTO_DELETE_DAYS_RANGE) return
+        if (autoDeleteDialog.value?.preview !is AutoDeletionPreviewState.Loaded) return
+        onCancelAutoDelete()
+        viewModelScope.launch {
+            settingsRepository.setAutoDeleteDays(days)
+            withContext(defaultDispatcher) { autoDeleteRecordings() }
+        }
+    }
+
+    fun onDisableAutoDelete() {
+        viewModelScope.launch { settingsRepository.setAutoDeleteDays(null) }
     }
 }

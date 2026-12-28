@@ -10,9 +10,7 @@ import com.ryosoftware.call_recordings_manager.domain.model.FileListing
 import com.ryosoftware.call_recordings_manager.domain.model.FileNamePatternConfig
 import com.ryosoftware.call_recordings_manager.domain.model.Recording
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingFile
-import com.ryosoftware.call_recordings_manager.domain.parser.FileNameParser
 import com.ryosoftware.call_recordings_manager.domain.parser.FileNamePatternValidator
-import com.ryosoftware.call_recordings_manager.domain.parser.ParseResult
 import com.ryosoftware.call_recordings_manager.domain.parser.PatternError
 import com.ryosoftware.call_recordings_manager.domain.parser.PatternValidationResult
 import com.ryosoftware.call_recordings_manager.domain.repository.AudioDurationRepository
@@ -129,23 +127,9 @@ class ObserveRecordingsUseCase @Inject constructor(
         val missingPermissions = AppPermission.entries.filterTo(mutableSetOf()) {
             it.enrichesRecordings && !permissionRepository.isGranted(it)
         }
-        val parsed = files.mapNotNull { file -> parse(file, parser) }
+        val parsed = files.mapNotNull { file -> parser.recording(file)?.let { file to it } }
             .let { withCalls(it, missingPermissions) }
         loadDetails(parsed, files, missingPermissions)
-    }
-
-    private fun parse(file: RecordingFile, parser: FileNameParser): Pair<RecordingFile, Recording>? {
-        val result = parser.parse(file.name) as? ParseResult.Success ?: return null
-        return file to Recording(
-            id = file.id,
-            uri = file.uri,
-            fileName = file.name,
-            mimeType = file.mimeType,
-            startDateTime = result.value.startDateTime,
-            phoneNumber = result.value.phoneNumber,
-            sizeBytes = file.sizeBytes,
-            lastModifiedMillis = file.lastModifiedMillis,
-        )
     }
 
     /**

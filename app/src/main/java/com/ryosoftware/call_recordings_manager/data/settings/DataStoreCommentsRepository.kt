@@ -14,6 +14,12 @@ import java.io.IOException
 import javax.inject.Inject
 
 /**
+ * Start of the key of each comment, followed by the file name; also read by the automatic deletion,
+ * which never deletes commented recordings.
+ */
+internal const val COMMENT_KEY_PREFIX = "comment:"
+
+/**
  * [CommentsRepository] backed by Preferences DataStore, in the same file as the settings: one
  * entry per comment, told apart from the rest by the prefix of its key.
  */
@@ -26,7 +32,9 @@ class DataStoreCommentsRepository @Inject constructor(
         .map { preferences ->
             buildMap {
                 preferences.asMap().forEach { (key, value) ->
-                    if (key.name.startsWith(PREFIX)) put(key.name.removePrefix(PREFIX), value as String)
+                    if (key.name.startsWith(COMMENT_KEY_PREFIX)) {
+                        put(key.name.removePrefix(COMMENT_KEY_PREFIX), value as String)
+                    }
                 }
             }
         }
@@ -44,9 +52,5 @@ class DataStoreCommentsRepository @Inject constructor(
         dataStore.edit { preferences -> fileNames.forEach { preferences.remove(key(it)) } }
     }
 
-    private fun key(fileName: String) = stringPreferencesKey(PREFIX + fileName)
-
-    private companion object {
-        const val PREFIX = "comment:"
-    }
+    private fun key(fileName: String) = stringPreferencesKey(COMMENT_KEY_PREFIX + fileName)
 }

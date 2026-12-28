@@ -41,6 +41,8 @@ import com.ryosoftware.call_recordings_manager.domain.model.AppPermission
 import com.ryosoftware.call_recordings_manager.domain.model.FileNamePatternConfig
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingsView
 import com.ryosoftware.call_recordings_manager.presentation.common.withHaptic
+import com.ryosoftware.call_recordings_manager.presentation.settings.components.AutoDeleteDialog
+import com.ryosoftware.call_recordings_manager.presentation.settings.components.AutoDeleteSection
 import com.ryosoftware.call_recordings_manager.presentation.settings.components.DirectorySection
 import com.ryosoftware.call_recordings_manager.presentation.settings.components.FileNamePatternSection
 import com.ryosoftware.call_recordings_manager.presentation.settings.components.HapticFeedbackSection
@@ -98,7 +100,18 @@ fun SettingsScreen(
         onPermissionDenialChange = viewModel::onPermissionDenialChange,
         onHapticFeedbackChange = viewModel::onHapticFeedbackChange,
         onInitialViewChange = viewModel::onInitialViewChange,
+        onSetUpAutoDelete = viewModel::onSetUpAutoDelete,
+        onDisableAutoDelete = viewModel::onDisableAutoDelete,
     )
+
+    state.autoDeleteDialog?.let { dialog ->
+        AutoDeleteDialog(
+            currentDays = dialog.currentDays,
+            preview = dialog.preview,
+            onConfirm = viewModel::onConfirmAutoDelete,
+            onCancel = viewModel::onCancelAutoDelete,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,6 +131,8 @@ private fun SettingsContent(
     onPermissionDenialChange: (AppPermission, Boolean) -> Unit,
     onHapticFeedbackChange: (Boolean) -> Unit,
     onInitialViewChange: (RecordingsView) -> Unit,
+    onSetUpAutoDelete: () -> Unit,
+    onDisableAutoDelete: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -151,6 +166,14 @@ private fun SettingsContent(
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 DirectorySection(state = state.directory, onPickDirectory = onPickDirectory)
+                state.autoDelete?.let { autoDelete ->
+                    HorizontalDivider()
+                    AutoDeleteSection(
+                        days = autoDelete.days,
+                        onSetUp = onSetUpAutoDelete,
+                        onDisable = onDisableAutoDelete,
+                    )
+                }
                 HorizontalDivider()
 
                 val pattern = state.pattern

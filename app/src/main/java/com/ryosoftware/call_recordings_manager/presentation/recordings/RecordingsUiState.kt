@@ -67,6 +67,9 @@ enum class DeletionMessage : RecordingsMessage { DELETED, DELETE_NOT_FOUND, DELE
 /** Outcome of deleting several; those that no longer existed count as [deleted]. */
 data class BatchDeletion(val deleted: Int, val failed: Int) : RecordingsMessage
 
+/** Recordings deleted automatically since the user was last told. */
+data class AutoDeletion(val count: Int) : RecordingsMessage
+
 data class PlayerUiState(
     val recording: Recording,
     val isPlaying: Boolean,

@@ -13,6 +13,8 @@ package com.ryosoftware.call_recordings_manager.domain.model
  * @property hapticFeedback whether the app vibrates on touch. The system's touch vibration setting
  *   still applies on top of it.
  * @property initialView view shown when the app opens.
+ * @property autoDeleteDays age, in days, after which recordings are deleted automatically; null
+ *   while the automatic deletion is off.
  */
 data class AppSettings(
     val directoryUri: String? = null,
@@ -21,4 +23,5 @@ data class AppSettings(
     val permanentlyDeniedPermissions: Set<AppPermission> = emptySet(),
     val hapticFeedback: Boolean = true,
     val initialView: RecordingsView = RecordingsView.ALL,
+    val autoDeleteDays: Int? = null,
 )

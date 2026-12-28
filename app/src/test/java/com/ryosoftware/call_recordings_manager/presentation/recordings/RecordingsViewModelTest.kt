@@ -10,12 +10,15 @@ import com.ryosoftware.call_recordings_manager.domain.model.DeleteResult
 import com.ryosoftware.call_recordings_manager.domain.model.FileListing
 import com.ryosoftware.call_recordings_manager.domain.model.Recording
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingsView
+import com.ryosoftware.call_recordings_manager.domain.usecase.AutoDeleteRecordingsUseCase
 import com.ryosoftware.call_recordings_manager.domain.usecase.DeleteRecordingUseCase
 import com.ryosoftware.call_recordings_manager.domain.usecase.ObserveDirectoryChangesUseCase
 import com.ryosoftware.call_recordings_manager.domain.usecase.ObserveRecordingsUseCase
+import com.ryosoftware.call_recordings_manager.domain.usecase.RecordingsInUse
 import com.ryosoftware.call_recordings_manager.player.PlaybackError
 import com.ryosoftware.call_recordings_manager.testing.FakeAudioDurationRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeAudioPlayer
+import com.ryosoftware.call_recordings_manager.testing.FakeAutoDeletionRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeCallLogRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeCommentsRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeContactRepository
@@ -39,6 +42,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -61,6 +65,8 @@ class RecordingsViewModelTest {
     private val favorites = FakeFavoritesRepository()
     private val comments = FakeCommentsRepository()
     private val lastAccess = FakeLastAccessRepository()
+    private val autoDeletion = FakeAutoDeletionRepository()
+    private val inUse = RecordingsInUse()
 
     private fun viewModel(
         defaultDispatcher: CoroutineDispatcher = mainDispatcherRule.testDispatcher,
@@ -75,6 +81,17 @@ class RecordingsViewModelTest {
         favorites,
         comments,
         lastAccess,
+        AutoDeleteRecordingsUseCase(
+            settings,
+            files,
+            autoDeletion,
+            DeleteRecordingUseCase(settings, files),
+            inUse,
+            { ZONE },
+            Clock.fixed(Instant.parse("2026-12-28T12:00:00Z"), ZONE),
+        ),
+        autoDeletion,
+        inUse,
     )
 
     private fun file(name: String) = audioFile(name).also { durations.known[it.id] = Duration.ofSeconds(10) }
@@ -1242,6 +1259,63 @@ class RecordingsViewModelTest {
             lastAccess.newSince.value = reference
 
             assertEquals(reference, expectMostRecentItem().newSince)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `entering adds what is deleted now to what was deleted before, and discounts it once shown`() = runTest {
+        // The files of the fake are dated 2023; with these names they are far older than a day.
+        files.listing = threeFiles()
+        settings.setAutoDeleteDays(1)
+        autoDeletion.count = 2
+        val viewModel = viewModel()
+
+        viewModel.uiState.test {
+            assertEquals(AutoDeletion(5), expectMostRecentItem().message)
+
+            viewModel.onMessageShown()
+
+            assertNull(expectMostRecentItem().message)
+            assertEquals(0, autoDeletion.count)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the automatic deletion message does not replace another one`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val recording = loadedRecordings(this).first()
+            viewModel.onRequestDelete(recording)
+            viewModel.onConfirmDelete()
+            autoDeletion.count = 2
+            viewModel.onResume()
+            viewModel.onResume()
+
+            assertEquals(DeletionMessage.DELETED, expectMostRecentItem().message)
+            assertEquals(2, autoDeletion.count)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the loaded recording and the one being commented are in use`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val (newest, middle) = loadedRecordings(this)
+
+            viewModel.onPlayRecording(newest)
+            viewModel.onEditComment(middle)
+            assertTrue(newest.id in inUse)
+            assertTrue(middle.id in inUse)
+
+            viewModel.onSaveComment("Note")
+            viewModel.onClosePlayer()
+            assertFalse(newest.id in inUse)
+            assertFalse(middle.id in inUse)
             cancelAndIgnoreRemainingEvents()
         }
     }

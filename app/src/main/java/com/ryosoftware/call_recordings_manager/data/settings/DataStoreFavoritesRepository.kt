@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 import javax.inject.Inject
 
+/** File names of the favorites; also read by the automatic deletion, which never deletes them. */
+internal val FAVORITE_RECORDINGS_KEY = stringSetPreferencesKey("favorite_recordings")
+
 /** [FavoritesRepository] backed by Preferences DataStore, in the same file as the settings. */
 class DataStoreFavoritesRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
@@ -20,22 +23,18 @@ class DataStoreFavoritesRepository @Inject constructor(
 
     override val favorites: Flow<Set<String>> = dataStore.data
         .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
-        .map { it[FAVORITES].orEmpty() }
+        .map { it[FAVORITE_RECORDINGS_KEY].orEmpty() }
         // Changes of other settings must not regroup the list.
         .distinctUntilChanged()
 
     override suspend fun setFavorite(fileName: String, favorite: Boolean) {
         dataStore.edit {
-            val current = it[FAVORITES].orEmpty()
-            it[FAVORITES] = if (favorite) current + fileName else current - fileName
+            val current = it[FAVORITE_RECORDINGS_KEY].orEmpty()
+            it[FAVORITE_RECORDINGS_KEY] = if (favorite) current + fileName else current - fileName
         }
     }
 
     override suspend fun remove(fileNames: Collection<String>) {
-        dataStore.edit { it[FAVORITES] = it[FAVORITES].orEmpty() - fileNames.toSet() }
-    }
-
-    private companion object {
-        val FAVORITES = stringSetPreferencesKey("favorite_recordings")
+        dataStore.edit { it[FAVORITE_RECORDINGS_KEY] = it[FAVORITE_RECORDINGS_KEY].orEmpty() - fileNames.toSet() }
     }
 }

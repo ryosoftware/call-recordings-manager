@@ -814,4 +814,5 @@ private fun RecordingsMessage.text(): String = when (this) {
     } else {
         stringResource(R.string.message_deleted_partially, deleted, failed)
     }
+    is AutoDeletion -> pluralStringResource(R.plurals.message_auto_deleted, count, count)
 }

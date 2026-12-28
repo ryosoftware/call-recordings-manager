@@ -4,15 +4,22 @@ import app.cash.turbine.test
 import com.ryosoftware.call_recordings_manager.domain.model.AppPermission
 import com.ryosoftware.call_recordings_manager.domain.model.AppSettings
 import com.ryosoftware.call_recordings_manager.domain.model.DirectoryStatus
+import com.ryosoftware.call_recordings_manager.domain.model.FileListing
 import com.ryosoftware.call_recordings_manager.domain.model.FileNamePatternConfig
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingsView
 import com.ryosoftware.call_recordings_manager.domain.parser.PatternError
+import com.ryosoftware.call_recordings_manager.domain.usecase.AutoDeleteRecordingsUseCase
 import com.ryosoftware.call_recordings_manager.domain.usecase.ChangeRecordingDirectoryUseCase
+import com.ryosoftware.call_recordings_manager.domain.usecase.DeleteRecordingUseCase
+import com.ryosoftware.call_recordings_manager.domain.usecase.RecordingsInUse
 import com.ryosoftware.call_recordings_manager.domain.usecase.SaveFileNamePatternUseCase
+import com.ryosoftware.call_recordings_manager.testing.FakeAutoDeletionRepository
+import com.ryosoftware.call_recordings_manager.testing.audioFile
 import com.ryosoftware.call_recordings_manager.testing.FakePermissionRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeRecordingFileRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeSettingsRepository
 import com.ryosoftware.call_recordings_manager.testing.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,6 +27,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 
 class SettingsViewModelTest {
 
@@ -36,7 +46,86 @@ class SettingsViewModelTest {
         changeRecordingDirectory = ChangeRecordingDirectoryUseCase(settings, files),
         saveFileNamePattern = SaveFileNamePatternUseCase(settings),
         defaultDispatcher = mainDispatcherRule.testDispatcher,
+        autoDeleteRecordings = AutoDeleteRecordingsUseCase(
+            settings,
+            files,
+            FakeAutoDeletionRepository(),
+            DeleteRecordingUseCase(settings, files),
+            RecordingsInUse(),
+            { ZoneOffset.UTC },
+            Clock.fixed(Instant.parse("2026-12-28T12:00:00Z"), ZoneOffset.UTC),
+        ),
     )
+
+    private fun oldRecording() {
+        files.listing = FileListing.Files(listOf(audioFile("CallRecord_20261001-100000_1.m4a")))
+    }
+
+    @Test
+    fun `turning automatic deletion on asks first, and cancelling stores nothing`() = runTest {
+        oldRecording()
+        val settings = FakeSettingsRepository(AppSettings(directoryUri = "content://dir"))
+        val viewModel = viewModel(settings)
+        viewModel.loaded()
+
+        viewModel.onSetUpAutoDelete()
+        val dialog = viewModel.loaded().autoDeleteDialog!!
+
+        assertNull(dialog.currentDays)
+        assertEquals(1, (dialog.preview as AutoDeletionPreviewState.Loaded).preview.count(30))
+        viewModel.onCancelAutoDelete()
+        assertNull(viewModel.loaded().autoDeleteDialog)
+        assertNull(settings.current.autoDeleteDays)
+        assertTrue(files.deleteRequests.isEmpty())
+    }
+
+    @Test
+    fun `confirming stores the days, closes the dialog and deletes, and turning off is immediate`() = runTest {
+        oldRecording()
+        val settings = FakeSettingsRepository(AppSettings(directoryUri = "content://dir"))
+        val viewModel = viewModel(settings)
+        viewModel.loaded()
+        viewModel.onSetUpAutoDelete()
+
+        viewModel.onConfirmAutoDelete(30)
+
+        val state = viewModel.loaded()
+        assertNull(state.autoDeleteDialog)
+        assertEquals(30, state.autoDelete!!.days)
+        assertEquals(30, settings.current.autoDeleteDays)
+        assertEquals(1, files.deleteRequests.size)
+
+        viewModel.onDisableAutoDelete()
+        assertNull(settings.current.autoDeleteDays)
+    }
+
+    @Test
+    fun `without a readable preview nothing can be confirmed`() = runTest {
+        files.listing = FileListing.ReadError
+        val settings = FakeSettingsRepository(AppSettings(directoryUri = "content://dir"))
+        val viewModel = viewModel(settings)
+        viewModel.loaded()
+        viewModel.onSetUpAutoDelete()
+
+        viewModel.onConfirmAutoDelete(30)
+
+        assertEquals(AutoDeletionPreviewState.Unreadable, viewModel.loaded().autoDeleteDialog!!.preview)
+        assertNull(settings.current.autoDeleteDays)
+    }
+
+    @Test
+    fun `the preview of a closed dialog is ignored`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        files.listGate = gate
+        val viewModel = viewModel(FakeSettingsRepository(AppSettings(directoryUri = "content://dir")))
+        viewModel.loaded()
+
+        viewModel.onSetUpAutoDelete()
+        viewModel.onCancelAutoDelete()
+        gate.complete(Unit)
+
+        assertNull(viewModel.loaded().autoDeleteDialog)
+    }
 
     /** Latest fully loaded state. */
     private suspend fun SettingsViewModel.loaded(): SettingsUiState {

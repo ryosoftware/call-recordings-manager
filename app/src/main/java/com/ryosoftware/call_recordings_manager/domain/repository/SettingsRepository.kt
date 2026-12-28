@@ -11,9 +11,13 @@ interface SettingsRepository {
     /** Current settings; emits again whenever they change. */
     val settings: Flow<AppSettings>
 
+    /** Choosing a different directory also turns the automatic deletion off. */
     suspend fun setDirectoryUri(uri: String)
 
-    /** Stores [config] as is. Callers must validate first (see SaveFileNamePatternUseCase). */
+    /**
+     * Stores [config] as is. Callers must validate first (see SaveFileNamePatternUseCase). A
+     * different one also turns the automatic deletion off.
+     */
     suspend fun setFileNamePattern(config: FileNamePatternConfig)
 
     /** Stops showing the notice of [permission] in the recordings list, permanently. */
@@ -25,4 +29,7 @@ interface SettingsRepository {
     suspend fun setHapticFeedback(enabled: Boolean)
 
     suspend fun setInitialView(view: RecordingsView)
+
+    /** Age after which recordings are deleted automatically, or null to turn that off. */
+    suspend fun setAutoDeleteDays(days: Int?)
 }

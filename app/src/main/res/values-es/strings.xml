@@ -215,6 +215,32 @@
         <item quantity="other">%1$d grabaciones eliminadas</item>
     </plurals>
     <string name="message_deleted_partially">Eliminadas: %1$d. No se han podido eliminar: %2$d.</string>
+    <plurals name="message_auto_deleted">
+        <item quantity="one">Se ha eliminado automáticamente %d grabación desde el último acceso</item>
+        <item quantity="many">Se han eliminado automáticamente %d grabaciones desde el último acceso</item>
+        <item quantity="other">Se han eliminado automáticamente %d grabaciones desde el último acceso</item>
+    </plurals>
+
+    <!-- Settings: automatic deletion -->
+    <string name="settings_auto_delete_title">Borrado automático</string>
+    <string name="settings_auto_delete_label">Eliminar grabaciones antiguas</string>
+    <string name="settings_auto_delete_description">Las favoritas y las grabaciones con comentario no se eliminan nunca. Al cambiar la carpeta o el formato de los nombres se desactiva.</string>
+    <plurals name="settings_auto_delete_age">
+        <item quantity="one">Se eliminan las grabaciones de más de %d día</item>
+        <item quantity="many">Se eliminan las grabaciones de más de %d días</item>
+        <item quantity="other">Se eliminan las grabaciones de más de %d días</item>
+    </plurals>
+    <string name="settings_auto_delete_change">Cambiar</string>
+    <string name="auto_delete_days">Días</string>
+    <plurals name="auto_delete_preview">
+        <item quantity="one">Ahora se eliminará %d grabación. Esta acción no se puede deshacer.</item>
+        <item quantity="many">Ahora se eliminarán %d grabaciones. Esta acción no se puede deshacer.</item>
+        <item quantity="other">Ahora se eliminarán %d grabaciones. Esta acción no se puede deshacer.</item>
+    </plurals>
+    <string name="auto_delete_preview_none">Ahora no hay nada que eliminar.</string>
+    <string name="auto_delete_preview_loading">Comprobando…</string>
+    <string name="auto_delete_preview_unreadable">No se ha podido leer la carpeta de grabaciones.</string>
+    <string name="auto_delete_turn_on">Activar</string>
 
     <!-- Call type -->
     <string name="call_type_incoming">llamada entrante</string>

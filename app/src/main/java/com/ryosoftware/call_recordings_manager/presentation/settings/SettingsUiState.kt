@@ -5,6 +5,7 @@ import com.ryosoftware.call_recordings_manager.domain.model.FileNamePatternConfi
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingDirectory
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingsView
 import com.ryosoftware.call_recordings_manager.domain.parser.PatternError
+import com.ryosoftware.call_recordings_manager.domain.usecase.AutoDeletionPreview
 
 data class SettingsUiState(
     val directory: DirectoryUiState = DirectoryUiState.Loading,
@@ -18,8 +19,28 @@ data class SettingsUiState(
     val hapticFeedback: Boolean? = null,
     /** View shown when the app opens; null until loaded, as [hapticFeedback]. */
     val initialView: RecordingsView? = null,
+    /** Null until loaded, as [hapticFeedback]. */
+    val autoDelete: AutoDeleteUiState? = null,
+    /** Set while the dialog of the automatic deletion is open. */
+    val autoDeleteDialog: AutoDeleteDialogState? = null,
     val message: SettingsMessage? = null,
 )
+
+/** Age after which recordings are deleted automatically; null days while that is off. */
+data class AutoDeleteUiState(val days: Int?)
+
+data class AutoDeleteDialogState(
+    /** The age in use when it was opened, or null if it was off. */
+    val currentDays: Int?,
+    val preview: AutoDeletionPreviewState = AutoDeletionPreviewState.Loading,
+)
+
+/** What would be deleted now, which has to be read from the folder. */
+sealed interface AutoDeletionPreviewState {
+    data object Loading : AutoDeletionPreviewState
+    data object Unreadable : AutoDeletionPreviewState
+    data class Loaded(val preview: AutoDeletionPreview) : AutoDeletionPreviewState
+}
 
 data class PermissionUiState(
     val permission: AppPermission,

@@ -11,6 +11,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import com.ryosoftware.call_recordings_manager.data.background.JobSchedulerAutoDeletionScheduler
 import com.ryosoftware.call_recordings_manager.data.contacts.CachingContactRepository
 import com.ryosoftware.call_recordings_manager.data.contacts.ContactLookup
 import com.ryosoftware.call_recordings_manager.data.contacts.ContactsProviderLookup
@@ -18,6 +19,7 @@ import com.ryosoftware.call_recordings_manager.data.permission.AndroidPermission
 import com.ryosoftware.call_recordings_manager.data.phone.AndroidCallLogRepository
 import com.ryosoftware.call_recordings_manager.data.phone.DeviceRegion
 import com.ryosoftware.call_recordings_manager.data.phone.LibPhoneNumberMatcher
+import com.ryosoftware.call_recordings_manager.data.settings.DataStoreAutoDeletionRepository
 import com.ryosoftware.call_recordings_manager.data.settings.DataStoreCommentsRepository
 import com.ryosoftware.call_recordings_manager.data.settings.DataStoreFavoritesRepository
 import com.ryosoftware.call_recordings_manager.data.settings.DataStoreLastAccessRepository
@@ -29,6 +31,8 @@ import com.ryosoftware.call_recordings_manager.data.storage.MediaMetadataDuratio
 import com.ryosoftware.call_recordings_manager.data.storage.SafRecordingFileRepository
 import com.ryosoftware.call_recordings_manager.domain.matching.PhoneNumberMatcher
 import com.ryosoftware.call_recordings_manager.domain.repository.AudioDurationRepository
+import com.ryosoftware.call_recordings_manager.domain.repository.AutoDeletionRepository
+import com.ryosoftware.call_recordings_manager.domain.repository.AutoDeletionScheduler
 import com.ryosoftware.call_recordings_manager.domain.repository.CallLogRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.CommentsRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.ContactRepository
@@ -59,6 +63,12 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindLastAccessRepository(impl: DataStoreLastAccessRepository): LastAccessRepository
+
+    @Binds
+    abstract fun bindAutoDeletionRepository(impl: DataStoreAutoDeletionRepository): AutoDeletionRepository
+
+    @Binds
+    abstract fun bindAutoDeletionScheduler(impl: JobSchedulerAutoDeletionScheduler): AutoDeletionScheduler
 
     @Binds
     abstract fun bindRecordingFileRepository(impl: SafRecordingFileRepository): RecordingFileRepository

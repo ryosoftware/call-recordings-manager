@@ -209,6 +209,29 @@
         <item quantity="other">%1$d recordings deleted</item>
     </plurals>
     <string name="message_deleted_partially">Deleted: %1$d. Could not be deleted: %2$d.</string>
+    <plurals name="message_auto_deleted">
+        <item quantity="one">%d recording was deleted automatically since your last access</item>
+        <item quantity="other">%d recordings were deleted automatically since your last access</item>
+    </plurals>
+
+    <!-- Settings: automatic deletion -->
+    <string name="settings_auto_delete_title">Automatic deletion</string>
+    <string name="settings_auto_delete_label">Delete old recordings</string>
+    <string name="settings_auto_delete_description">Favorites and recordings with a comment are never deleted. Changing the folder or the file-name format turns it off.</string>
+    <plurals name="settings_auto_delete_age">
+        <item quantity="one">Recordings older than %d day are deleted</item>
+        <item quantity="other">Recordings older than %d days are deleted</item>
+    </plurals>
+    <string name="settings_auto_delete_change">Change</string>
+    <string name="auto_delete_days">Days</string>
+    <plurals name="auto_delete_preview">
+        <item quantity="one">%d recording will be deleted now. This cannot be undone.</item>
+        <item quantity="other">%d recordings will be deleted now. This cannot be undone.</item>
+    </plurals>
+    <string name="auto_delete_preview_none">There is nothing to delete now.</string>
+    <string name="auto_delete_preview_loading">Checking…</string>
+    <string name="auto_delete_preview_unreadable">The recordings folder could not be read.</string>
+    <string name="auto_delete_turn_on">Turn on</string>
 
     <!-- Call type -->
     <string name="call_type_incoming">incoming call</string>

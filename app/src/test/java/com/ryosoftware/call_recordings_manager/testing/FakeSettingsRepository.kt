@@ -17,14 +17,19 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
 
     val current: AppSettings get() = state.value
 
-    override suspend fun setDirectoryUri(uri: String) = state.update { it.copy(directoryUri = uri) }
+    override suspend fun setDirectoryUri(uri: String) = state.update {
+        it.copy(directoryUri = uri, autoDeleteDays = it.autoDeleteDays.takeIf { _ -> it.directoryUri == uri })
+    }
+
+    override suspend fun setAutoDeleteDays(days: Int?) = state.update { it.copy(autoDeleteDays = days) }
 
     override suspend fun setHapticFeedback(enabled: Boolean) = state.update { it.copy(hapticFeedback = enabled) }
 
     override suspend fun setInitialView(view: RecordingsView) = state.update { it.copy(initialView = view) }
 
-    override suspend fun setFileNamePattern(config: FileNamePatternConfig) =
-        state.update { it.copy(fileNamePattern = config) }
+    override suspend fun setFileNamePattern(config: FileNamePatternConfig) = state.update {
+        it.copy(fileNamePattern = config, autoDeleteDays = it.autoDeleteDays.takeIf { _ -> it.fileNamePattern == config })
+    }
 
     override suspend fun hidePermissionNotice(permission: AppPermission) =
         state.update { it.copy(hiddenPermissionNotices = it.hiddenPermissionNotices + permission) }

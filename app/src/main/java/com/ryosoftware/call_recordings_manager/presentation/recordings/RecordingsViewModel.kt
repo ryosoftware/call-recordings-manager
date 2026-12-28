@@ -16,18 +16,22 @@ import com.ryosoftware.call_recordings_manager.domain.model.AppPermission
 import com.ryosoftware.call_recordings_manager.domain.model.DeleteResult
 import com.ryosoftware.call_recordings_manager.domain.model.Recording
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingsView
+import com.ryosoftware.call_recordings_manager.domain.repository.AutoDeletionRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.CommentsRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.FavoritesRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.LastAccessRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.SettingsRepository
 import com.ryosoftware.call_recordings_manager.domain.search.RecordingSearch
+import com.ryosoftware.call_recordings_manager.domain.usecase.AutoDeleteRecordingsUseCase
 import com.ryosoftware.call_recordings_manager.domain.usecase.DeleteRecordingUseCase
 import com.ryosoftware.call_recordings_manager.domain.usecase.ObserveDirectoryChangesUseCase
 import com.ryosoftware.call_recordings_manager.domain.usecase.ObserveRecordingsUseCase
+import com.ryosoftware.call_recordings_manager.domain.usecase.RecordingsInUse
 import com.ryosoftware.call_recordings_manager.domain.usecase.RecordingsState
 import com.ryosoftware.call_recordings_manager.player.AudioPlayer
 import com.ryosoftware.call_recordings_manager.player.PlaybackError
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +53,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -63,11 +68,20 @@ class RecordingsViewModel @Inject constructor(
     private val favoritesRepository: FavoritesRepository,
     private val commentsRepository: CommentsRepository,
     private val lastAccessRepository: LastAccessRepository,
+    private val autoDeleteRecordings: AutoDeleteRecordingsUseCase,
+    private val autoDeletionRepository: AutoDeletionRepository,
+    private val recordingsInUse: RecordingsInUse,
 ) : ViewModel() {
 
     private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val isRefreshing = MutableStateFlow(false)
     private var hasResumed = false
+
+    /** The automatic deletion in progress, if any. */
+    private var autoDeletion: Job? = null
+
+    /** Ids of recordings whose comment is being written to storage, still to be seen as protected. */
+    private val savingComments = mutableListOf<String>()
 
     /** Recording loaded in the player panel. */
     private val loaded = MutableStateFlow<Recording?>(null)
@@ -229,6 +243,27 @@ class RecordingsViewModel @Inject constructor(
             .filter { it == PlaybackError.FILE_NOT_FOUND }
             .onEach { refreshes.tryEmit(Unit) }
             .launchIn(viewModelScope)
+        autoDelete()
+    }
+
+    /**
+     * Deletes what is due on entering the app, without holding up the list, and tells what has been
+     * deleted automatically since the last time, the background runs included.
+     */
+    private fun autoDelete() {
+        if (autoDeletion?.isActive == true) return
+        autoDeletion = viewModelScope.launch {
+            val deleted = withContext(defaultDispatcher) { autoDeleteRecordings() }
+            if (deleted > 0) refreshes.tryEmit(Unit)
+            val count = autoDeletionRepository.deletedCount()
+            // Another message is not replaced: the count stays stored for the next time.
+            if (count > 0) message.compareAndSet(null, AutoDeletion(count))
+        }
+    }
+
+    /** Tells the automatic deletion what it must leave alone. Called wherever that changes. */
+    private fun updateInUse() {
+        recordingsInUse.hold(this, (listOfNotNull(loaded.value?.id, editingComment.value?.id) + savingComments).toSet())
     }
 
     /** Tap on a card: shows its action bar, hiding any other, or hides it if it was shown. */
@@ -302,22 +337,35 @@ class RecordingsViewModel @Inject constructor(
     /** Comment button of a card: opens the dialog to write, change or delete its comment. */
     fun onEditComment(recording: Recording) {
         editingComment.value = recording
+        updateInUse()
     }
 
     fun onCancelComment() {
         editingComment.value = null
+        updateInUse()
     }
 
     /** A blank [text] removes the comment. */
     fun onSaveComment(text: String) {
         val recording = editingComment.value ?: return
+        // In use until stored: until then nothing else protects it.
+        savingComments += recording.id
         editingComment.value = null
-        viewModelScope.launch { commentsRepository.setComment(recording.fileName, text) }
+        updateInUse()
+        viewModelScope.launch {
+            try {
+                commentsRepository.setComment(recording.fileName, text)
+            } finally {
+                savingComments -= recording.id
+                updateInUse()
+            }
+        }
     }
 
     fun onDeleteComment() {
         val recording = editingComment.value ?: return
         editingComment.value = null
+        updateInUse()
         viewModelScope.launch { commentsRepository.remove(listOf(recording.fileName)) }
     }
 
@@ -333,7 +381,12 @@ class RecordingsViewModel @Inject constructor(
      * already running.
      */
     fun onResume() {
-        if (hasResumed) refreshes.tryEmit(Unit) else hasResumed = true
+        if (hasResumed) {
+            refreshes.tryEmit(Unit)
+            autoDelete()
+        } else {
+            hasResumed = true
+        }
     }
 
     /**
@@ -364,6 +417,7 @@ class RecordingsViewModel @Inject constructor(
         } else {
             player.play(recording.id, recording.uri)
             loaded.value = recording
+            updateInUse()
         }
     }
 
@@ -377,6 +431,7 @@ class RecordingsViewModel @Inject constructor(
     fun onClosePlayer() {
         player.stop()
         loaded.value = null
+        updateInUse()
     }
 
     /**
@@ -432,11 +487,21 @@ class RecordingsViewModel @Inject constructor(
     }
 
     fun onMessageShown() {
-        message.value = null
+        val shown = message.value
+        if (shown !is AutoDeletion) {
+            message.value = null
+            return
+        }
+        viewModelScope.launch {
+            // Discounted before clearing, so that a check in between does not report it again.
+            autoDeletionRepository.discountDeleted(shown.count)
+            message.compareAndSet(shown, null)
+        }
     }
 
     override fun onCleared() {
         player.release()
+        recordingsInUse.hold(this, emptySet())
     }
 
     /**

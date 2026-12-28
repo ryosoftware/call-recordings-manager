@@ -15,9 +15,10 @@ recorder app. **The app does not record calls**: it only manages audio files tha
 - Favorite recordings, marked with a star, and a top-bar filter that shows only them.
 - A comment on any recording, shown on its card.
 - A mark on the recordings added since the app was last used.
+- Optional automatic deletion of old recordings, sparing favorites and commented ones.
 - Settings: directory (Storage Access Framework), file-name format (regular expression and date and
-  time formats, with an example file name), permission status, initial view and vibration on
-  touch.
+  time formats, with an example file name), permission status, initial view, vibration on touch
+  and automatic deletion.
 - System theme (light/dark) with dynamic color (Android 12+).
 - User interface in English (default) and Spanish.
 
@@ -82,7 +83,8 @@ app/src/main/java/com/ryosoftware/call_recordings_manager/
 │   ├── settings/           Settings in DataStore
 │   ├── contacts/           Contact lookup (PhoneLookup) with a cache
 │   ├── phone/              Call log and device region
-│   └── permission/         Runtime permission status
+│   ├── permission/         Runtime permission status
+│   └── background/         Daily job of the automatic deletion (JobScheduler)
 ├── player/                 Player (AudioPlayer interface and Media3 implementation)
 ├── presentation/           Compose: screens, ViewModels, navigation and theme
 │   ├── recordings/         List, player panel, dialogs
@@ -215,6 +217,23 @@ The player is a panel fixed at the bottom while a recording is loaded:
   screen or visiting the app's settings does not.
 - The first time the app is used, nothing already there is marked.
 
+### Automatic deletion
+
+Off by default. When turned on in *Settings → Automatic deletion*, recordings older than the number
+of days chosen (1 to 9999; 90 is proposed) are **deleted from the device, with no way to undo it**.
+
+- Before turning it on, or changing the days, a dialog says how many recordings would be deleted
+  right then. Turning it off takes effect at once.
+- Favorites and recordings with a comment are never deleted automatically, nor is the one in the
+  player or the one whose comment is being written.
+- The age is counted from the later of the date in the file name and the modification date of the
+  file, in periods of 24 hours.
+- Only audio files of the configured folder whose name matches the pattern are considered.
+- Selecting another folder or changing the file-name format turns it off.
+- It runs on entering the app and once a day in the background (the system decides when). The app
+  shows no notification; on the next entry a message says how many recordings were deleted
+  automatically since the last one.
+
 ### View by contact
 
 The top-bar icon switches between all the recordings and the list of callers, ordered by their
@@ -331,6 +350,7 @@ and add the corresponding case to the `FileNameParserTest` tests.
 | `READ_CONTACTS`       | Contact name and photo (`PhoneLookup`)                | Only the number is shown, without photo |
 | `READ_CALL_LOG`       | Call type (incoming/outgoing)                         | The call type is not shown |
 | `CALL_PHONE`          | Calling from the action bar; requested on the first tap or from Settings | The dialer opens with the number |
+| `RECEIVE_BOOT_COMPLETED` | Keeping the daily job of the automatic deletion after a restart | Granted on installation |
 
 - The app does **not** request broad storage permissions (`READ_EXTERNAL_STORAGE`,
   `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_AUDIO`). It only accesses the directory the user picks
@@ -433,7 +453,8 @@ appear, sync the project with Gradle.
 **Unit tests** (`app/src/test`) cover the domain and the ViewModels with test doubles (`Fake*`):
 
 - File-name parsing, validation and example generation; call matching, including DST and ambiguity; grouping; search.
-- Use cases; duration cache; DataStore; list and settings ViewModels.
+- Use cases, including the safeguards of the automatic deletion; duration cache; DataStore; list
+  and settings ViewModels.
 
 **Instrumented tests** (`app/src/androidTest`):
 
@@ -446,6 +467,7 @@ appear, sync the project with Gradle.
 - `RecordingItemTest`, `PlayerPanelTest`, `PermissionBannerTest`, `SearchFieldTest`,
   `FileNamePatternSectionTest`: Compose components, accessibility descriptions and actions. They set
   the language themselves (`testing/WithLocale.kt`), so they do not depend on the device language.
+- `CommentDialogTest`, `AutoDeleteDialogTest`: the dialogs, with the texts of the device language.
 
 Granting a directory through the system picker cannot be automated without interaction, so
 reading real files through SAF has been verified manually.

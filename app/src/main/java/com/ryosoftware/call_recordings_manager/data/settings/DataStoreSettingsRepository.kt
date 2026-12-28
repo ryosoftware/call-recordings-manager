@@ -5,8 +5,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.ryosoftware.call_recordings_manager.domain.model.AUTO_DELETE_DAYS_RANGE
 import com.ryosoftware.call_recordings_manager.domain.model.AppPermission
 import com.ryosoftware.call_recordings_manager.domain.model.AppSettings
 import com.ryosoftware.call_recordings_manager.domain.model.FileNamePatternConfig
@@ -30,11 +32,17 @@ class DataStoreSettingsRepository @Inject constructor(
         .distinctUntilChanged()
 
     override suspend fun setDirectoryUri(uri: String) {
-        dataStore.edit { it[Keys.DIRECTORY_URI] = uri }
+        dataStore.edit {
+            // What would be deleted is no longer what the user confirmed.
+            if (it[Keys.DIRECTORY_URI] != uri) it.remove(Keys.AUTO_DELETE_DAYS)
+            it[Keys.DIRECTORY_URI] = uri
+        }
     }
 
     override suspend fun setFileNamePattern(config: FileNamePatternConfig) {
         dataStore.edit {
+            // What would be deleted is no longer what the user confirmed.
+            if (it.toAppSettings().fileNamePattern != config) it.remove(Keys.AUTO_DELETE_DAYS)
             it[Keys.PATTERN_REGEX] = config.regex
             it[Keys.PATTERN_DATE_FORMAT] = config.dateFormat
             it[Keys.PATTERN_TIME_FORMAT] = config.timeFormat
@@ -62,6 +70,12 @@ class DataStoreSettingsRepository @Inject constructor(
         dataStore.edit { it[Keys.INITIAL_VIEW] = view.name }
     }
 
+    override suspend fun setAutoDeleteDays(days: Int?) {
+        dataStore.edit {
+            if (days == null) it.remove(Keys.AUTO_DELETE_DAYS) else it[Keys.AUTO_DELETE_DAYS] = days
+        }
+    }
+
     private fun Preferences.toAppSettings(): AppSettings {
         val default = FileNamePatternConfig.DEFAULT
         return AppSettings(
@@ -76,6 +90,8 @@ class DataStoreSettingsRepository @Inject constructor(
             hapticFeedback = this[Keys.HAPTIC_FEEDBACK] ?: true,
             // Unknown names (e.g. from a newer version) fall back to the default.
             initialView = RecordingsView.entries.find { it.name == this[Keys.INITIAL_VIEW] } ?: RecordingsView.ALL,
+            // A value out of range reads as off: nothing must be deleted because of it.
+            autoDeleteDays = this[Keys.AUTO_DELETE_DAYS]?.takeIf { it in AUTO_DELETE_DAYS_RANGE },
         )
     }
 
@@ -92,5 +108,6 @@ class DataStoreSettingsRepository @Inject constructor(
         val PERMANENTLY_DENIED_PERMISSIONS = stringSetPreferencesKey("permanently_denied_permissions")
         val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback")
         val INITIAL_VIEW = stringPreferencesKey("initial_view")
+        val AUTO_DELETE_DAYS = intPreferencesKey("auto_delete_days")
     }
 }

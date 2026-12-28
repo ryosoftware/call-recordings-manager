@@ -130,8 +130,9 @@ Do not reopen these. Ask before changing any of them.
 - Contacts: system `PhoneLookup` with an in-memory cache invalidated by a `ContentObserver`.
 - Durations: JSON cache, progressive loading.
 - Automatic reload: only while the list screen is visible, from SAF change notifications (cursor
-  kept open on the folder), 1 s debounce, no refresh indicator. No polling and no service; manual
-  refresh and reload on resume remain.
+  kept open on the folder), 1 s debounce, no refresh indicator. No polling and no service for it
+  (the only background work is that of *Automatic deletion*); manual refresh and reload on resume
+  remain.
 - List item layout: each recording is an `OutlinedCard` with 16 dp side margins, 8 dp apart, no
   dividers between them; the highlight of the loaded one and the selection are the card's container
   colour. Line 1 name (or number if no contact) in bold, in the accent (primary) colour in the card
@@ -157,8 +158,8 @@ Do not reopen these. Ask before changing any of them.
   line, folded or open, and nothing otherwise; tapping it removes the favorite (not a button while
   selecting: the tap selects). It takes only the icon's size, with a 48 dp touch target. Stored
   by file name (`FavoritesRepository`, DataStore), so they survive picking the folder again; only
-  deleting from the app removes one, not a file missing from the folder: no automatic purge (the
-  user decided so). A top-bar star shows only the favorites, also inside an open caller and in the
+  deleting from the app removes one, not a file missing from the folder: no automatic purge of
+  favorites (the user decided so). A top-bar star shows only the favorites, also inside an open caller and in the
   view by contact (callers with some favorite; count and latest date of the favorites); it is off
   each time the app opens (never persisted). It combines with the search; an open caller without
   favorites stays open. Empty state "No favorites".
@@ -179,6 +180,25 @@ Do not reopen these. Ask before changing any of them.
   `LastAccessRepository` (DataStore). A recording shows a "New" pill on its time line, before the
   favorite star; a caller's count reads "5 recordings · 2 new", counting what it shows. Nothing in
   the player.
+- Automatic deletion: optional, off by default (*Settings → Automatic deletion*); days from 1 to
+  9999, the dialog proposes 90. Deletions cannot be undone: in doubt, nothing is deleted.
+  Favorites and commented recordings are never deleted automatically, nor the one loaded in the
+  player or whose comment is being edited (`RecordingsInUse`). Age = the later of the start time in
+  the name (current zone) and the file's modification time; old = strictly more than days × 24 h.
+  Only `audio/*` files of the folder whose name parses. Protected names are read in one go, and if
+  they cannot be read nothing is deleted (never treated as "none"). Before each deletion the
+  settings, the protected names and what is in use are read again; oldest first, one at a time,
+  through `DeleteRecordingUseCase`; `NO_PERMISSION` or `NOT_ALLOWED` stops. Changing the folder or
+  the file-name format turns it off (what would be deleted is no longer what was confirmed).
+  Turning it on or changing the days goes through a dialog that shows how many would be deleted
+  now; turning it off is immediate. Runs on entering the app (creation and resume of the
+  recordings screen, never delaying the list) and once a day in the background with the
+  framework's `JobScheduler` (persisted periodic job, only while on; no notification), chosen over
+  WorkManager because it adds no dependency nor permissions such as `ACCESS_NETWORK_STATE`; it
+  needs `RECEIVE_BOOT_COMPLETED` to survive restarts. On entering, one snackbar tells how many
+  were deleted automatically since the last access, all runs added up; the count is stored and
+  discounted once shown, and another message is not replaced by it. Its section in Settings goes
+  right below the folder. Switches in Settings are at the top right of their card, not centred.
 - Multiple selection: a long press on a card enters it (folding any open bar); tap or long press
   toggles; no action bar and no playback from cards; unselecting the last one, ✕ or system back
   leaves it. Top bar: ✕, "N selected" and delete (the only action for now) instead of refresh and

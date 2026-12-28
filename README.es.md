@@ -18,9 +18,11 @@ gestiona los archivos de audio que ya existen.
   solo esas.
 - Un comentario en cualquier grabación, visible en su ficha.
 - Una marca en las grabaciones añadidas desde la última vez que se usó la aplicación.
+- Borrado automático opcional de las grabaciones antiguas, que respeta las favoritas y las que
+  tienen comentario.
 - Ajustes: directorio (Storage Access Framework), formato del nombre de archivo (expresión regular
-  y formatos de fecha y hora, con un ejemplo de nombre), estado de los permisos, vista inicial y
-  vibración al tocar.
+  y formatos de fecha y hora, con un ejemplo de nombre), estado de los permisos, vista inicial,
+  vibración al tocar y borrado automático.
 - Tema del sistema (claro/oscuro) con color dinámico (Android 12+).
 - Interfaz en inglés (por defecto) y en español.
 
@@ -86,7 +88,8 @@ app/src/main/java/com/ryosoftware/call_recordings_manager/
 │   ├── settings/           Ajustes en DataStore
 │   ├── contacts/           Búsqueda de contactos (PhoneLookup) con caché
 │   ├── phone/              Registro de llamadas y región del dispositivo
-│   └── permission/         Estado de los permisos en tiempo de ejecución
+│   ├── permission/         Estado de los permisos en tiempo de ejecución
+│   └── background/         Trabajo diario del borrado automático (JobScheduler)
 ├── player/                 Reproductor (interfaz AudioPlayer e implementación Media3)
 ├── presentation/           Compose: pantallas, ViewModels, navegación y tema
 │   ├── recordings/         Lista, panel del reproductor, diálogos
@@ -225,6 +228,25 @@ El reproductor es un panel fijo en la parte inferior mientras hay una grabación
   Girar la pantalla o ir a los ajustes de la aplicación, no.
 - La primera vez que se usa la aplicación no se marca nada de lo que ya hay.
 
+### Borrado automático
+
+Desactivado por defecto. Al activarlo en *Ajustes → Borrado automático*, las grabaciones de más
+días que los elegidos (de 1 a 9999; se proponen 90) **se eliminan del dispositivo y no se pueden
+recuperar**.
+
+- Antes de activarlo, o de cambiar los días, un diálogo indica cuántas grabaciones se eliminarían
+  en ese momento. Desactivarlo tiene efecto inmediato.
+- Las favoritas y las grabaciones con comentario no se eliminan nunca de forma automática, ni
+  tampoco la que está en el reproductor o aquella cuyo comentario se está escribiendo.
+- La antigüedad se cuenta desde la más reciente entre la fecha del nombre y la fecha de
+  modificación del archivo, en periodos de 24 horas.
+- Solo se consideran los archivos de audio de la carpeta configurada cuyo nombre coincide con el
+  patrón.
+- Al seleccionar otra carpeta o cambiar el formato de los nombres se desactiva.
+- Se ejecuta al entrar en la aplicación y una vez al día en segundo plano (el sistema decide
+  cuándo). No muestra ninguna notificación; en la siguiente entrada un mensaje indica cuántas
+  grabaciones se han eliminado automáticamente desde la anterior.
+
 ### Vista por contacto
 
 El icono de la barra superior cambia entre todas las grabaciones y la lista de contactos y números,
@@ -344,6 +366,7 @@ y añadir el caso correspondiente a las pruebas de `FileNameParserTest`.
 | `READ_CONTACTS`       | Nombre y foto del contacto (búsqueda `PhoneLookup`)       | Se muestra solo el número, sin foto |
 | `READ_CALL_LOG`       | Tipo de llamada (entrante/saliente)                       | No se muestra el tipo de llamada |
 | `CALL_PHONE`          | Llamar desde la barra de acciones; se pide al primer toque o desde Ajustes | Se abre el marcador con el número |
+| `RECEIVE_BOOT_COMPLETED` | Conservar el trabajo diario del borrado automático tras reiniciar | Se concede al instalar |
 
 - La aplicación **no** pide permisos amplios de almacenamiento (`READ_EXTERNAL_STORAGE`,
   `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_AUDIO`). Solo accede al directorio que elige el usuario
@@ -456,7 +479,8 @@ pruebas. Si no aparece, hay que sincronizar el proyecto con Gradle.
 
 - Interpretación y validación de nombres y generación del ejemplo; asociación de llamadas, incluidos los cambios de hora y
   la ambigüedad; agrupación; búsqueda.
-- Casos de uso; caché de duraciones; DataStore; ViewModels de la lista y de los ajustes.
+- Casos de uso, incluidas las salvaguardas del borrado automático; caché de duraciones;
+  DataStore; ViewModels de la lista y de los ajustes.
 
 **Pruebas instrumentadas** (`app/src/androidTest`):
 
@@ -469,6 +493,8 @@ pruebas. Si no aparece, hay que sincronizar el proyecto con Gradle.
 - `RecordingItemTest`, `PlayerPanelTest`, `PermissionBannerTest`, `SearchFieldTest`,
   `FileNamePatternSectionTest`: componentes de Compose, descripciones de accesibilidad y acciones.
   Fijan el idioma ellas mismas (`testing/WithLocale.kt`), así que no dependen del idioma del
+  dispositivo.
+- `CommentDialogTest`, `AutoDeleteDialogTest`: los diálogos, con los textos del idioma del
   dispositivo.
 
 La concesión de un directorio con el selector del sistema no se puede automatizar sin
