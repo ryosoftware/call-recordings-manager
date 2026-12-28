@@ -23,7 +23,8 @@ class RecordingSearchTest {
     private val josep = recording("+34600111222", "Josép Ñúñez")
     private val unknown = recording("684523524")
 
-    private fun matches(query: String, recording: Recording) = RecordingSearch(query).matches(recording)
+    private fun matches(query: String, recording: Recording, comment: String? = null) =
+        RecordingSearch(query).matches(recording, comment)
 
     @Test
     fun `a blank query matches everything and is not active`() {
@@ -66,5 +67,32 @@ class RecordingSearchTest {
     fun `queries with letters do not match numbers`() {
         assertFalse(matches("684a", unknown))
         assertFalse(matches("marta 699", marta))
+    }
+
+    @Test
+    fun `comments match anywhere, ignoring case, accents, repeated spaces and line breaks`() {
+        val comment = "Llamar el  miércoles\nsobre la FACTURA"
+        assertTrue(matches("llamar", unknown, comment))
+        assertTrue(matches("factura", unknown, comment))
+        assertTrue(matches("MIERCOLES", unknown, comment))
+        assertTrue(matches("el miércoles sobre", unknown, comment))
+        assertTrue(matches("  coles   sob ", unknown, comment))
+    }
+
+    @Test
+    fun `a query of only digits also looks in comments`() {
+        assertTrue(matches("2045", unknown, "Invoice 2045"))
+    }
+
+    @Test
+    fun `a missing or different comment does not match`() {
+        assertFalse(matches("invoice", unknown))
+        assertFalse(matches("invoice", unknown, "Call back"))
+    }
+
+    @Test
+    fun `names and numbers still match when the comment does not`() {
+        assertTrue(matches("marta", marta, "Call back"))
+        assertTrue(matches("684", unknown, "Call back"))
     }
 }

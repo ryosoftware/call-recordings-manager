@@ -67,6 +67,7 @@ import com.ryosoftware.call_recordings_manager.presentation.common.rememberToday
 import com.ryosoftware.call_recordings_manager.presentation.common.shareRecording
 import com.ryosoftware.call_recordings_manager.presentation.common.withHaptic
 import com.ryosoftware.call_recordings_manager.presentation.recordings.components.CallerItem
+import com.ryosoftware.call_recordings_manager.presentation.recordings.components.CommentDialog
 import com.ryosoftware.call_recordings_manager.presentation.recordings.components.DayHeader
 import com.ryosoftware.call_recordings_manager.presentation.recordings.components.FastScroller
 import com.ryosoftware.call_recordings_manager.presentation.recordings.components.PermissionBanner
@@ -125,6 +126,7 @@ fun RecordingsScreen(
         onSwitchView = viewModel::onSwitchView,
         onToggleFavorite = viewModel::onToggleFavorite,
         onToggleFavoritesOnly = viewModel::onToggleFavoritesOnly,
+        onEditComment = viewModel::onEditComment,
         onOpenCaller = viewModel::onOpenCaller,
         onOpenCallerOf = viewModel::onOpenCallerOf,
         onCloseCaller = viewModel::onCloseCaller,
@@ -176,6 +178,15 @@ fun RecordingsScreen(
         )
     }
 
+    state.editingComment?.let { recording ->
+        CommentDialog(
+            comment = state.comments[recording.fileName],
+            onSave = viewModel::onSaveComment,
+            onDelete = viewModel::onDeleteComment,
+            onCancel = viewModel::onCancelComment,
+        )
+    }
+
     state.message?.let { message ->
         val text = message.text()
         LaunchedEffect(message) {
@@ -199,6 +210,7 @@ private fun RecordingsContent(
     onSwitchView: () -> Unit,
     onToggleFavorite: (Recording) -> Unit,
     onToggleFavoritesOnly: () -> Unit,
+    onEditComment: (Recording) -> Unit,
     onOpenCaller: (CallerGroup) -> Unit,
     onOpenCallerOf: (Recording) -> Unit,
     onCloseCaller: () -> Unit,
@@ -305,6 +317,8 @@ private fun RecordingsContent(
                             onToggleSelection = onToggleSelection,
                             favorites = state.favorites,
                             onToggleFavorite = onToggleFavorite,
+                            comments = state.comments,
+                            onEditComment = onEditComment,
                             onRefresh = onRefresh,
                             onHidePermissionNotice = onHidePermissionNotice,
                             permanentlyDeniedPermissions = state.permanentlyDeniedPermissions,
@@ -480,6 +494,8 @@ private fun RecordingsList(
     onToggleSelection: (Recording) -> Unit,
     favorites: Set<String>,
     onToggleFavorite: (Recording) -> Unit,
+    comments: Map<String, String>,
+    onEditComment: (Recording) -> Unit,
     onRefresh: () -> Unit,
     onHidePermissionNotice: (AppPermission) -> Unit,
     permanentlyDeniedPermissions: Set<AppPermission>,
@@ -531,6 +547,8 @@ private fun RecordingsList(
                         onToggleSelection = { onToggleSelection(recording) },
                         isFavorite = recording.fileName in favorites,
                         onToggleFavorite = { onToggleFavorite(recording) },
+                        comment = comments[recording.fileName],
+                        onEditComment = { onEditComment(recording) },
                         onPlay = { onPlayRecording(recording) },
                         // A number without digits gives nothing to dial.
                         onCall = onCall

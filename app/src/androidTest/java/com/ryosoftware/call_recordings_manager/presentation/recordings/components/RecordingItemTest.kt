@@ -305,6 +305,56 @@ class RecordingItemTest {
     }
 
     @Test
+    fun theCommentIsShownFoldedAndExpanded() {
+        var expanded by mutableStateOf(false)
+        composeRule.setContent {
+            RecordingItem(recording, durationsPending = false, expanded = expanded, comment = "Call back")
+        }
+        val description = resources.getString(R.string.comment_description, "Call back")
+        composeRule.onNodeWithContentDescription(description, useUnmergedTree = true).assertIsDisplayed()
+        // Also part of what is announced for the card.
+        composeRule.onNodeWithContentDescription(description).assertIsDisplayed()
+
+        expanded = true
+        composeRule.onNodeWithContentDescription(description, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aRecordingWithoutCommentShowsNone() {
+        composeRule.setContent { RecordingItem(recording, durationsPending = false, expanded = true) }
+        composeRule.onNodeWithContentDescription(
+            resources.getString(R.string.comment_description, ""),
+            substring = true,
+            useUnmergedTree = true,
+        ).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(resources.getString(R.string.recording_add_comment))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun theCommentButtonCallsBackWithoutTogglingTheCard() {
+        var edits = 0
+        var toggles = 0
+        composeRule.setContent {
+            RecordingItem(
+                recording,
+                durationsPending = false,
+                expanded = true,
+                comment = "Call back",
+                onEditComment = { edits++ },
+                onToggleActions = { toggles++ },
+            )
+        }
+
+        composeRule.onNodeWithContentDescription(resources.getString(R.string.recording_edit_comment)).performClick()
+
+        composeRule.runOnIdle {
+            assertEquals(1, edits)
+            assertEquals(0, toggles)
+        }
+    }
+
+    @Test
     fun callButtonCallsWhenTheBarIsShown() {
         var calls = 0
         composeRule.setContent { RecordingItem(recording, durationsPending = false, expanded = true, onCall = { calls++ }) }

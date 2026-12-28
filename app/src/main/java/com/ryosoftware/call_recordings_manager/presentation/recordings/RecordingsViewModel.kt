@@ -16,6 +16,7 @@ import com.ryosoftware.call_recordings_manager.domain.model.AppPermission
 import com.ryosoftware.call_recordings_manager.domain.model.DeleteResult
 import com.ryosoftware.call_recordings_manager.domain.model.Recording
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingsView
+import com.ryosoftware.call_recordings_manager.domain.repository.CommentsRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.FavoritesRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.SettingsRepository
 import com.ryosoftware.call_recordings_manager.domain.search.RecordingSearch
@@ -59,6 +60,7 @@ class RecordingsViewModel @Inject constructor(
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     private val numberMatcher: PhoneNumberMatcher,
     private val favoritesRepository: FavoritesRepository,
+    private val commentsRepository: CommentsRepository,
 ) : ViewModel() {
 
     private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -69,6 +71,9 @@ class RecordingsViewModel @Inject constructor(
     private val loaded = MutableStateFlow<Recording?>(null)
     private val pendingDeletion = MutableStateFlow<List<Recording>>(emptyList())
     private val message = MutableStateFlow<RecordingsMessage?>(null)
+
+    /** Recording whose comment is being edited; kept here so the dialog survives rotation. */
+    private val editingComment = MutableStateFlow<Recording?>(null)
 
     /** Ids of the recordings selected to act on them together; empty outside multiple selection. */
     private val selection = MutableStateFlow<Set<String>>(emptySet())
@@ -105,6 +110,15 @@ class RecordingsViewModel @Inject constructor(
         combine(favoritesOnly, favoritesRepository.favorites) { only, favorites -> favorites.takeIf { only } }
             .distinctUntilChanged()
 
+    /**
+     * The search and the comments it looks into, none while it is not active, so that editing a
+     * comment without a search does not regroup the list.
+     */
+    private val commentedSearch: Flow<Pair<RecordingSearch, Map<String, String>>> =
+        combine(searches, commentsRepository.comments) { search, comments ->
+            search to if (search.isActive) comments else emptyMap()
+        }.distinctUntilChanged()
+
     /** Index of the last load delivered, to tell loads apart from search and view changes. */
     private var lastLoad = -1
 
@@ -116,11 +130,13 @@ class RecordingsViewModel @Inject constructor(
             .onEach(::updateLoadedDetails)
             .map { it.toLoad() }
             .withIndex(),
-        searches,
+        commentedSearch,
         view,
         openCaller,
         favoritesFilter,
-    ) { load, search, view, open, only -> IndexedValue(load.index, load.value.show(search, view, open, only)) }
+    ) { load, (search, comments), view, open, only ->
+        IndexedValue(load.index, load.value.show(search, comments, view, open, only))
+    }
         // Grouping and filtering thousands of recordings must not run on the main thread.
         .flowOn(defaultDispatcher)
         // Load indices restart from zero each time the flow is collected again: a remembered index
@@ -175,12 +191,14 @@ class RecordingsViewModel @Inject constructor(
             noticeSettings,
             isRefreshing,
             playerState,
+            // Comments join here for display, past the grouping; only an active search filters by them.
             combine(
                 combine(pendingDeletion, message, ::Pair),
                 combine(favoritesRepository.favorites, favoritesOnly, ::Pair),
-                ::Pair,
+                combine(commentsRepository.comments, editingComment, ::Pair),
+                ::Triple,
             ),
-        ) { (content, selected), (hidden, denied), refreshing, player, (deletionAndMessage, favoritesState) ->
+        ) { (content, selected), (hidden, denied), refreshing, player, (deletionAndMessage, favoritesState, commentsState) ->
             val visible = when (content) {
                 is RecordingsUiState.Content -> content.copy(permissionNotices = content.permissionNotices - hidden)
                 is RecordingsUiState.Callers -> content.copy(permissionNotices = content.permissionNotices - hidden)
@@ -188,7 +206,10 @@ class RecordingsViewModel @Inject constructor(
             }
             val (deletion, message) = deletionAndMessage
             val (favorites, only) = favoritesState
-            RecordingsScreenState(visible, refreshing, player, deletion, message, denied, selected, favorites, only)
+            val (comments, editing) = commentsState
+            RecordingsScreenState(
+                visible, refreshing, player, deletion, message, denied, selected, favorites, only, comments, editing,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecordingsScreenState())
 
     init {
@@ -272,6 +293,28 @@ class RecordingsViewModel @Inject constructor(
     /** Shows only the favorites, or everything again, leaving the rest of the screen as it is. */
     fun onToggleFavoritesOnly() {
         favoritesOnly.update { !it }
+    }
+
+    /** Comment button of a card: opens the dialog to write, change or delete its comment. */
+    fun onEditComment(recording: Recording) {
+        editingComment.value = recording
+    }
+
+    fun onCancelComment() {
+        editingComment.value = null
+    }
+
+    /** A blank [text] removes the comment. */
+    fun onSaveComment(text: String) {
+        val recording = editingComment.value ?: return
+        editingComment.value = null
+        viewModelScope.launch { commentsRepository.setComment(recording.fileName, text) }
+    }
+
+    fun onDeleteComment() {
+        val recording = editingComment.value ?: return
+        editingComment.value = null
+        viewModelScope.launch { commentsRepository.remove(listOf(recording.fileName)) }
     }
 
     /** Manual refresh (pull-to-refresh or refresh action). */
@@ -376,9 +419,9 @@ class RecordingsViewModel @Inject constructor(
             message.value = results.singleOrNull()?.toMessage() ?: BatchDeletion(gone, results.size - gone)
             if (gone > 0) {
                 // Only here: a file missing from a listing may just be temporarily unavailable.
-                favoritesRepository.remove(
-                    recordings.filterIndexed { index, _ -> results[index].isGone }.map { it.fileName },
-                )
+                val goneNames = recordings.filterIndexed { index, _ -> results[index].isGone }.map { it.fileName }
+                favoritesRepository.remove(goneNames)
+                commentsRepository.remove(goneNames)
                 refreshes.tryEmit(Unit)
             }
         }
@@ -401,11 +444,13 @@ class RecordingsViewModel @Inject constructor(
     /** What [view] shows of this load; only the recordings named in [favorites], unless null. */
     private fun Load.show(
         search: RecordingSearch,
+        comments: Map<String, String>,
         view: RecordingsView?,
         open: Set<String>?,
         favorites: Set<String>?,
     ): RecordingsUiState {
         val isListed = { recording: Recording -> favorites == null || recording.fileName in favorites }
+        val isFound = { recording: Recording -> search.matches(recording, comments[recording.fileName]) }
         if (view == null) return RecordingsUiState.Loading
         if (state !is RecordingsUiState.Content) {
             // With no recordings left there is no caller to go back to.
@@ -429,11 +474,11 @@ class RecordingsViewModel @Inject constructor(
         }
         if (view == RecordingsView.ALL) {
             val listed = if (favorites == null) state else state.keeping(isListed).copy(favoritesOnly = true)
-            return if (search.isActive) listed.keeping(search::matches) else listed
+            return if (search.isActive) listed.keeping(isFound) else listed
         }
         val listed = if (favorites == null) callers.value else callers.value.keeping(isListed)
         val matching = if (search.isActive) {
-            listed.filter { it.recordings.any(search::matches) }
+            listed.filter { it.recordings.any(isFound) }
         } else {
             listed
         }

@@ -12,6 +12,7 @@
     <string name="action_retry">Reintentar</string>
     <string name="action_delete">Eliminar</string>
     <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Guardar</string>
 
     <!-- View by contact -->
     <string name="view_by_caller">Ver por contacto</string>
@@ -71,6 +72,12 @@
     <string name="favorites_empty_title">No hay favoritas</string>
     <string name="favorites_empty_message">Toca una grabación y después la estrella para marcarla como favorita.</string>
 
+    <!-- Comments -->
+    <string name="comment_title">Comentario</string>
+    <string name="comment_description">Comentario: %1$s</string>
+    <string name="recording_add_comment">Añadir un comentario</string>
+    <string name="recording_edit_comment">Editar el comentario</string>
+
     <!-- Multiple selection -->
     <plurals name="selection_count">
         <item quantity="one">%1$d seleccionada</item>
@@ -81,7 +88,7 @@
     <string name="selection_delete">Eliminar la selección</string>
 
     <!-- Search -->
-    <string name="search_placeholder">Buscar por nombre o número</string>
+    <string name="search_placeholder">Nombre, número o comentario</string>
     <string name="search_clear">Borrar la búsqueda</string>
     <string name="search_no_results_title">Sin resultados</string>
     <string name="search_no_results_message">Ninguna grabación coincide con «%1$s».</string>

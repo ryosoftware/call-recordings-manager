@@ -9,10 +9,11 @@ recorder app. **The app does not record calls**: it only manages audio files tha
 - A second view by contact or number: the callers with recordings, and all those of the one tapped.
 - For each recording: time, number, contact name and photo, duration ("4 min 3 s"), and call type
   (incoming/outgoing) when the recording can be reliably matched with the call log.
-- Always-visible search field above the list, by contact name or by number.
+- Always-visible search field above the list, by contact name, number or comment.
 - Playback in a panel fixed at the bottom, sharing (`ACTION_SEND`) and deletion with confirmation.
 - Multiple selection with a long press, to delete several recordings at once.
 - Favorite recordings, marked with a star, and a top-bar filter that shows only them.
+- A comment on any recording, shown on its card.
 - Settings: directory (Storage Access Framework), file-name format (regular expression and date and
   time formats, with an example file name), permission status, initial view and vibration on
   touch.
@@ -72,7 +73,7 @@ app/src/main/java/com/ryosoftware/call_recordings_manager/
 │   ├── parser/             Pattern validation and file-name parsing
 │   ├── matching/           Recording ↔ call matching and phone-number comparison
 │   ├── grouping/           Grouping by day and by caller
-│   ├── search/             Search by name or number
+│   ├── search/             Search by name, number or comment
 │   ├── repository/         Interfaces implemented by the data layer
 │   └── usecase/            Use cases (observe recordings, delete, save pattern, …)
 ├── data/                   Implementations on Android APIs
@@ -119,10 +120,11 @@ Each recording in the list looks like this:
 ```
 Contact name                           Photo
 ↙ Number
+💬 Comment                                      (only if there is one)
 🕒 Time · duration                         ★    (only on favorites)
 📄 File type · size                             (only after tapping the card)
 ─────────────────────────────────────────────   (divider and bar only after tapping the card)
-      ▶   Call   Contact   ☆   Share   Delete
+    ▶   Call   Contact   ☆   💬   Share   Delete
 ```
 
 - Without a contact, the number takes the first line and is not repeated.
@@ -135,8 +137,8 @@ Contact name                           Photo
   if it cannot be read.
 - While a card is open it also shows the file type (its extension, e.g. "M4A") and size.
 - Tapping a card shows or hides its action bar, separated by a horizontal line: ▶ (pause while
-  playing), call, all the recordings of that contact or number, favorite, share and delete (with
-  confirmation), aligned to the right (on narrow screens they wrap to a second line). Only one card
+  playing), call, all the recordings of that contact or number, favorite, comment, share and delete
+  (with confirmation), aligned to the right (on narrow screens they wrap to a second line). Only one card
   shows it at a time, and it stays open after using an action. Playback only starts from the ▶ of
   the bar; tapping the card never plays.
 - The call icon only appears on devices that can make voice calls.
@@ -191,6 +193,15 @@ The player is a panel fixed at the bottom while a recording is loaded:
   favorites. It is always off when the app opens.
 - Favorites are remembered by file name, so they survive selecting the folder again. Deleting a
   recording from the app removes its favorite.
+
+### Comments
+
+- The comment button in the action bar of a recording opens a dialog to write or change its comment,
+  or delete it. Back closes it without saving; tapping outside does not close it.
+- The comment is always shown on the card, between the number and the time: up to three lines while
+  the card is closed, all of it while open.
+- Like favorites, comments are remembered by file name, so they survive selecting the folder again.
+  Deleting a recording from the app removes its comment.
 
 ### View by contact
 
@@ -338,6 +349,9 @@ The search field, always visible above the list, filters as the user types
   parentheses), its digits are looked for anywhere in the number's digits: `684 52` finds
   684523524. The country prefix gets no special treatment: `+34 684` finds +34684523524 but not
   684523524.
+- **Comment**: like the name, the text is looked for anywhere in the recording's comment, ignoring
+  case, accents and repeated spaces or line breaks. Text made only of digits is also looked for in
+  comments.
 - Only days with matches are shown, and each header counts only the matching recordings. When
   nothing matches, "No results" is shown.
 - The search is not saved: after closing the app, the full list is shown again.

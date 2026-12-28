@@ -11,11 +11,12 @@ gestiona los archivos de audio que ya existen.
 - Para cada grabación: hora, número, nombre y foto del contacto, duración («4 min 3 s») y tipo
   de llamada (entrante/saliente) cuando se puede asociar de forma fiable con el registro de
   llamadas.
-- Buscador siempre visible sobre la lista, por nombre del contacto o por número.
+- Buscador siempre visible sobre la lista, por nombre del contacto, número o comentario.
 - Reproducción en un panel fijo inferior, compartir (`ACTION_SEND`) y eliminar con confirmación.
 - Selección múltiple con una pulsación larga, para eliminar varias grabaciones a la vez.
 - Grabaciones favoritas, marcadas con una estrella, y un filtro en la barra superior que muestra
   solo esas.
+- Un comentario en cualquier grabación, visible en su ficha.
 - Ajustes: directorio (Storage Access Framework), formato del nombre de archivo (expresión regular
   y formatos de fecha y hora, con un ejemplo de nombre), estado de los permisos, vista inicial y
   vibración al tocar.
@@ -76,7 +77,7 @@ app/src/main/java/com/ryosoftware/call_recordings_manager/
 │   ├── parser/             Validación del patrón e interpretación de nombres de archivo
 │   ├── matching/           Asociación grabación ↔ llamada y comparación de números
 │   ├── grouping/           Agrupación por día y por contacto
-│   ├── search/             Búsqueda por nombre o número
+│   ├── search/             Búsqueda por nombre, número o comentario
 │   ├── repository/         Interfaces que implementa la capa data
 │   └── usecase/            Casos de uso (observar grabaciones, eliminar, guardar patrón, …)
 ├── data/                   Implementaciones con APIs de Android
@@ -124,10 +125,11 @@ Cada grabación de la lista se muestra así:
 ```
 Nombre del contacto                    Foto
 ↙ Número
+💬 Comentario                                   (solo si lo tiene)
 🕒 Hora · duración                         ★    (solo en las favoritas)
 📄 Tipo de archivo · tamaño                     (solo tras tocar la ficha)
 ─────────────────────────────────────────────   (línea y barra solo tras tocar la ficha)
-  ▶   Llamar   Contacto   ☆   Compartir   Eliminar
+ ▶   Llamar   Contacto   ☆   💬   Compartir   Eliminar
 ```
 
 - Sin contacto, el número ocupa la primera línea y no se repite.
@@ -142,7 +144,7 @@ Nombre del contacto                    Foto
   el tamaño.
 - Tocar una ficha muestra u oculta su barra de acciones, separada por una línea horizontal: ▶
   (pausa mientras suena), llamar, ver todas las grabaciones de ese contacto o número, favorita,
-  compartir y eliminar (con confirmación), alineadas a la derecha (en pantallas estrechas pasan a
+  comentario, compartir y eliminar (con confirmación), alineadas a la derecha (en pantallas estrechas pasan a
   una segunda línea). Solo una ficha la muestra a la vez, y sigue abierta después de usar una
   acción. La reproducción solo empieza con el ▶ de la barra; tocar la
   ficha nunca reproduce.
@@ -199,6 +201,16 @@ El reproductor es un panel fijo en la parte inferior mientras hay una grabación
   abierto muestra solo las suyas. Al abrir la aplicación está siempre desmarcada.
 - Las favoritas se recuerdan por el nombre del archivo, así que se conservan al volver a
   seleccionar la carpeta. Eliminar una grabación desde la aplicación borra su marca.
+
+### Comentarios
+
+- El botón de comentario de la barra de acciones de una grabación abre un diálogo para escribir o
+  cambiar su comentario, o eliminarlo. Atrás lo cierra sin guardar; tocar fuera no lo cierra.
+- El comentario se muestra siempre en la ficha, entre el número y la hora: hasta tres líneas con la
+  ficha cerrada y entero con ella abierta.
+- Como las favoritas, los comentarios se recuerdan por el nombre del archivo, así que se conservan
+  al volver a seleccionar la carpeta. Eliminar una grabación desde la aplicación borra su
+  comentario.
 
 ### Vista por contacto
 
@@ -352,6 +364,9 @@ El campo de búsqueda, siempre visible sobre la lista, filtra mientras se escrib
   paréntesis), sus dígitos se buscan en cualquier parte de los dígitos del número: `684 52`
   encuentra 684523524. El prefijo de país no se trata de forma especial: `+34 684` encuentra
   +34684523524, pero no 684523524.
+- **Comentario**: como el nombre, el texto se busca en cualquier parte del comentario de la
+  grabación, sin distinguir mayúsculas, acentos ni espacios o saltos de línea repetidos. Un texto
+  con solo dígitos también se busca en los comentarios.
 - Solo se muestran los días con resultados, y cada cabecera cuenta solo las grabaciones
   encontradas. Si no hay ninguna, se indica «Sin resultados».
 - La búsqueda no se guarda: al cerrar la app, la lista vuelve a mostrarse completa.

@@ -18,6 +18,7 @@ import com.ryosoftware.call_recordings_manager.data.permission.AndroidPermission
 import com.ryosoftware.call_recordings_manager.data.phone.AndroidCallLogRepository
 import com.ryosoftware.call_recordings_manager.data.phone.DeviceRegion
 import com.ryosoftware.call_recordings_manager.data.phone.LibPhoneNumberMatcher
+import com.ryosoftware.call_recordings_manager.data.settings.DataStoreCommentsRepository
 import com.ryosoftware.call_recordings_manager.data.settings.DataStoreFavoritesRepository
 import com.ryosoftware.call_recordings_manager.data.settings.DataStoreSettingsRepository
 import com.ryosoftware.call_recordings_manager.data.storage.AudioDurationReader
@@ -28,6 +29,7 @@ import com.ryosoftware.call_recordings_manager.data.storage.SafRecordingFileRepo
 import com.ryosoftware.call_recordings_manager.domain.matching.PhoneNumberMatcher
 import com.ryosoftware.call_recordings_manager.domain.repository.AudioDurationRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.CallLogRepository
+import com.ryosoftware.call_recordings_manager.domain.repository.CommentsRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.ContactRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.FavoritesRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.PermissionRepository
@@ -48,6 +50,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindFavoritesRepository(impl: DataStoreFavoritesRepository): FavoritesRepository
+
+    @Binds
+    abstract fun bindCommentsRepository(impl: DataStoreCommentsRepository): CommentsRepository
 
     @Binds
     abstract fun bindRecordingFileRepository(impl: SafRecordingFileRepository): RecordingFileRepository

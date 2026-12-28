@@ -137,29 +137,38 @@ Do not reopen these. Ask before changing any of them.
   colour. Line 1 name (or number if no contact) in bold, in the accent (primary) colour in the card
   loaded in the player, + photo on the right; line 2 incoming/outgoing arrow **left of the number**
   (on line 1 when there is no contact); the number below has the same text style as the name but is
-  neither bold nor accented; line 3 "time · duration" after a clock icon (same size as
-  the arrow), 12 dp below the number, the duration **with unit symbols** ("4 min 3 s", zero units
-  omitted; full words only for screen readers); line 4, only while the action bar is shown,
-  "file type · size" after a file icon (extension in upper case, locale-aware size; what is unknown
-  is left out); action bar, under a horizontal divider that shows and hides with it, hidden by
-  default (play/pause, call, all the recordings of the contact or number, favorite, share, delete,
-  icon only, aligned right, wrapping when they do not fit; no 3-dot menu). Call: `CALL_PHONE` is requested
-  on tap (granted: direct call; denied: dialer); no icon without voice telephony; the permission
-  also has its card in Settings, but no notice in the list. The button for all the recordings opens
-  the caller as the view by contact does (not shown inside an open caller). Tapping the card shows
-  or hides the bar, never starts playback; one card open at a time; it stays open after an action
-  and across reloads, searches and rotation (not persisted). PLAY exists only in the bar. No photo
-  or no permission: no photo and no placeholder.
+  neither bold nor accented; then the comment, if any (see *Comments*), 12 dp below the number;
+  line 3 "time · duration" after a clock icon (same size as the arrow), 12 dp below the comment or
+  else the number, the duration **with unit symbols** ("4 min 3 s", zero units omitted; full words
+  only for screen readers); line 4, only while the action bar is shown, "file type · size" after a
+  file icon (extension in upper case, locale-aware size; what is unknown is left out); action bar,
+  under a horizontal divider that shows and hides with it, hidden by default (play/pause, call, all
+  the recordings of the contact or number, favorite, comment, share, delete, icon only, aligned
+  right, wrapping when they do not fit; no 3-dot menu). Call: `CALL_PHONE` is requested on tap
+  (granted: direct call; denied: dialer); no icon without voice telephony; the permission also has
+  its card in Settings, but no notice in the list. The button for all the recordings opens the
+  caller as the view by contact does (not shown inside an open caller). Tapping the card shows or
+  hides the bar, never starts playback; one card open at a time; it stays open after an action and
+  across reloads, searches and rotation (not persisted). PLAY exists only in the bar. No photo or
+  no permission: no photo and no placeholder.
 - Favorites: a star toggle in the action bar (filled, accent colour when on); recordings are not
   favorites by default. A favorite also shows a filled accent star at the right end of the time
   line, folded or open, and nothing otherwise; tapping it removes the favorite (not a button while
   selecting: the tap selects). It takes only the icon's size, with a 48 dp touch target. Stored
   by file name (`FavoritesRepository`, DataStore), so they survive picking the folder again; only
   deleting from the app removes one, not a file missing from the folder: no automatic purge (the
-  user decided so). A top-bar star shows only the favorites, also inside an open caller and in the view by
-  contact (callers with some favorite; count and latest date of the favorites); it is off each time
-  the app opens (never persisted). It combines with the search; an open caller without favorites
-  stays open. Empty state "No favorites".
+  user decided so). A top-bar star shows only the favorites, also inside an open caller and in the
+  view by contact (callers with some favorite; count and latest date of the favorites); it is off
+  each time the app opens (never persisted). It combines with the search; an open caller without
+  favorites stays open. Empty state "No favorites".
+- Comments: one free text per recording, always visible on its card between the number and the time
+  line, 12 dp from each, after a comment icon beside its first line; at most 3 lines while the card
+  is folded, all of it while open; nothing (no gap) without one. A button of the action bar, between
+  favorite and share, opens a dialog to write it, with Save, Cancel and, only when there is a stored
+  one, Delete (no second confirmation); back closes it, tapping outside does not. Trimmed; saving it
+  blank removes it. Stored by file name (`CommentsRepository`, DataStore, one entry per comment);
+  removed only when the recording is deleted from the app: no automatic purge, as with favorites.
+  The search looks into them.
 - Multiple selection: a long press on a card enters it (folding any open bar); tap or long press
   toggles; no action bar and no playback from cards; unselecting the last one, ✕ or system back
   leaves it. Top bar: ✕, "N selected" and delete (the only action for now) instead of refresh and
@@ -210,8 +219,9 @@ Do not reopen these. Ask before changing any of them.
   (as its ✕), open action bar (only if its card is listed), open caller; then it leaves the app.
 - Search: always-visible field above the list; name = substring ignoring case, accents and extra
   spaces; number = digits-only substring ignoring separators, with no special country-prefix
-  handling; only days with matches are shown and headers count only matches; "No results" state;
-  the query is not persisted.
+  handling; comment = same rule as the name, and comments only take part in the filtering while a
+  search is active; only days with matches are shown and headers count only matches; "No results"
+  state; the query is not persisted.
 - File-name format: the user removed the template mode; Settings shows three fields, always visible
   (regex, date format, time format), which are the only source of truth for parsing. Below them, an
   example file name with `.m4a` is generated from the regex and checked with the parser, or the

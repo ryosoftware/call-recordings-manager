@@ -26,6 +26,10 @@ data class RecordingsScreenState(
     val favorites: Set<String> = emptySet(),
     /** Only the favorites are asked for; never persisted. */
     val favoritesOnly: Boolean = false,
+    /** Comments of the recordings, by file name. */
+    val comments: Map<String, String> = emptyMap(),
+    /** Recording whose comment dialog is open. */
+    val editingComment: Recording? = null,
 ) {
     val isSelecting: Boolean get() = selectedIds.isNotEmpty()
 }

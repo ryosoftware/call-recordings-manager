@@ -17,6 +17,7 @@ import com.ryosoftware.call_recordings_manager.player.PlaybackError
 import com.ryosoftware.call_recordings_manager.testing.FakeAudioDurationRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeAudioPlayer
 import com.ryosoftware.call_recordings_manager.testing.FakeCallLogRepository
+import com.ryosoftware.call_recordings_manager.testing.FakeCommentsRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeContactRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeFavoritesRepository
 import com.ryosoftware.call_recordings_manager.testing.FakePermissionRepository
@@ -56,6 +57,7 @@ class RecordingsViewModelTest {
     private val callLog = FakeCallLogRepository()
     private val player = FakeAudioPlayer()
     private val favorites = FakeFavoritesRepository()
+    private val comments = FakeCommentsRepository()
 
     private fun viewModel(
         defaultDispatcher: CoroutineDispatcher = mainDispatcherRule.testDispatcher,
@@ -68,6 +70,7 @@ class RecordingsViewModelTest {
         defaultDispatcher,
         { a, b -> a == b },
         favorites,
+        comments,
     )
 
     private fun file(name: String) = audioFile(name).also { durations.known[it.id] = Duration.ofSeconds(10) }
@@ -1111,6 +1114,114 @@ class RecordingsViewModelTest {
             viewModel.onConfirmDelete()
 
             assertEquals(setOf(recordings[2].fileName), favorites.current)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a comment is edited, saved and published`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val recording = loadedRecordings(this).first()
+
+            viewModel.onEditComment(recording)
+            assertEquals(recording, expectMostRecentItem().editingComment)
+
+            viewModel.onSaveComment("  Call back  ")
+            val state = expectMostRecentItem()
+            assertNull(state.editingComment)
+            assertEquals(mapOf(recording.fileName to "Call back"), state.comments)
+            assertEquals(state.comments, comments.current)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `cancelling the comment dialog changes nothing`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val recording = loadedRecordings(this).first()
+            comments.setComment(recording.fileName, "Kept")
+            viewModel.onEditComment(recording)
+
+            viewModel.onCancelComment()
+
+            val state = expectMostRecentItem()
+            assertNull(state.editingComment)
+            assertEquals(mapOf(recording.fileName to "Kept"), state.comments)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `deleting the comment removes it and closes the dialog`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val recording = loadedRecordings(this).first()
+            comments.setComment(recording.fileName, "Old")
+            viewModel.onEditComment(recording)
+
+            viewModel.onDeleteComment()
+
+            val state = expectMostRecentItem()
+            assertNull(state.editingComment)
+            assertEquals(emptyMap<String, String>(), state.comments)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `deleting a recording removes its comment, unless the deletion fails`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            val recordings = loadedRecordings(this)
+            recordings.forEach { comments.setComment(it.fileName, "Note") }
+            files.deleteResults[recordings[1].uri] = DeleteResult.NOT_FOUND
+            files.deleteResults[recordings[2].uri] = DeleteResult.FAILED
+            recordings.forEach(viewModel::onToggleSelection)
+            viewModel.onRequestDeleteSelected()
+
+            viewModel.onConfirmDelete()
+
+            assertEquals(setOf(recordings[2].fileName), comments.current.keys)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the search finds a recording by its comment, and follows changes of it`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        fun RecordingsUiState.Content.ids() = groups.flatMap { it.recordings }.map { it.id }
+        viewModel.uiState.test {
+            val recording = loadedRecordings(this)[1]
+            comments.setComment(recording.fileName, "Pending invoice")
+
+            viewModel.onSearchQueryChange("invoice")
+            assertEquals(listOf(recording.id), awaitList { it.ids().size == 1 }.ids())
+
+            comments.setComment(recording.fileName, "Paid")
+            assertEquals(emptyList<String>(), awaitList { it.ids().isEmpty() }.ids())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a caller with a recording whose comment matches the search is listed`() = runTest {
+        files.listing = threeFiles()
+        comments.setComment("CallRecord_20261216-090000_1.m4a", "Pending invoice")
+        settings.setInitialView(RecordingsView.BY_CALLER)
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            awaitCallers { it.callers.size == 3 }
+
+            viewModel.onSearchQueryChange("invoice")
+
+            assertEquals(listOf("1"), awaitCallers { it.callers.size == 1 }.callers.map { it.number })
             cancelAndIgnoreRemainingEvents()
         }
     }

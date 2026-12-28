@@ -68,10 +68,11 @@ import kotlinx.coroutines.flow.first
  * ```
  * Name                      Photo
  * ↙ Number
+ * Comment                           <- only with a [comment]
  * Time · Duration               ★   <- star only when [isFavorite]
  * File type · Size                  <- only when [expanded]
  * ─────────────────────────────     <- divider and action bar, only when [expanded]
- *        ▶   Call   Caller   Favorite   Share   Delete
+ *   ▶   Call   Caller   Favorite   Comment   Share   Delete
  * ```
  *
  * - Without a known contact, the number takes the name's place and is not repeated.
@@ -100,6 +101,9 @@ import kotlinx.coroutines.flow.first
  * @param selecting multiple selection is on.
  * @param selected part of the multiple selection.
  * @param onToggleSelection the card was long-pressed, or tapped while selecting.
+ * @param comment what the user wrote about the recording, or null: cut to a few lines while the
+ *   card is folded.
+ * @param onEditComment the comment button of the bar was tapped.
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
@@ -121,6 +125,8 @@ fun RecordingItem(
     onToggleSelection: () -> Unit = {},
     isFavorite: Boolean = false,
     onToggleFavorite: () -> Unit = {},
+    comment: String? = null,
+    onEditComment: () -> Unit = {},
 ) {
     val title = recording.contact?.displayName ?: recording.phoneNumber
     val showNumber = recording.contact != null
@@ -243,6 +249,19 @@ fun RecordingItem(
                     recording.contact?.photoUri?.let { ContactPhoto(it) }
                 }
 
+                if (comment != null) {
+                    val commentDescription = stringResource(R.string.comment_description, comment)
+                    IconLine(
+                        icon = R.drawable.ic_comment,
+                        text = comment,
+                        maxLines = if (expanded && !selecting) Int.MAX_VALUE else FOLDED_COMMENT_LINES,
+                        // Merged into the card's announcement, whole even if cut on screen.
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .clearAndSetSemantics { contentDescription = commentDescription },
+                    )
+                }
+
                 // Row 3: time and duration. Already part of the item description read by screen readers.
                 Row(
                     modifier = Modifier.padding(top = 12.dp),
@@ -299,6 +318,8 @@ fun RecordingItem(
                     onShowCaller = onShowCaller,
                     isFavorite = isFavorite,
                     onToggleFavorite = onToggleFavorite,
+                    hasComment = comment != null,
+                    onEditComment = onEditComment,
                     onShare = onShare,
                     onDelete = onDelete,
                 )
@@ -334,7 +355,10 @@ private fun FavoriteMark(selecting: Boolean, onRemove: () -> Unit) {
     }
 }
 
-/** Action bar of a recording:play/pause, call, the caller's recordings, favorite, share and delete. */
+/**
+ * Action bar of a recording: play/pause, call, the caller's recordings, favorite, comment, share
+ * and delete.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecordingActions(
@@ -345,11 +369,13 @@ private fun RecordingActions(
     onShowCaller: (() -> Unit)?,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    hasComment: Boolean,
+    onEditComment: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Wraps: six buttons do not fit a narrow screen or a large display size, and a plain row would
+    // Wraps: seven buttons do not fit a narrow screen or a large display size, and a plain row would
     // squeeze the last one.
     FlowRow(
         modifier = modifier
@@ -396,6 +422,14 @@ private fun RecordingActions(
                 contentDescription = stringResource(R.string.recording_favorite),
             )
         }
+        IconButton(onClick = withHaptic(onEditComment)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_comment),
+                contentDescription = stringResource(
+                    if (hasComment) R.string.recording_edit_comment else R.string.recording_add_comment,
+                ),
+            )
+        }
         IconButton(onClick = withHaptic(onShare)) {
             Icon(
                 painter = painterResource(R.drawable.ic_share),
@@ -433,6 +467,9 @@ private fun WithCallType(callType: CallType?, content: @Composable () -> Unit) {
 }
 
 internal val CALL_TYPE_ICON_SIZE = 18.dp
+
+/** Lines of a comment shown while its card is folded, so that a long one does not fill the list. */
+private const val FOLDED_COMMENT_LINES = 3
 
 private val CallType.iconRes: Int
     get() = when (this) {
