@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Spanish translation. The default (English) texts are in values/strings.xml. -->
 <resources>
-    <string name="app_name">Gestor de Grabaciones de Llamadas</string>
+    <string name="app_name">Grabaciones de Llamadas</string>
 
     <string name="action_settings">Ajustes</string>
     <string name="action_back">Volver</string>

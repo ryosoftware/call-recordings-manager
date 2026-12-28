@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Default (English) texts. Translations: values-es/strings.xml (Spanish). -->
 <resources>
-    <string name="app_name">Call Recordings Manager</string>
+    <string name="app_name">Call Recordings</string>
 
     <string name="action_settings">Settings</string>
     <string name="action_back">Back</string>
