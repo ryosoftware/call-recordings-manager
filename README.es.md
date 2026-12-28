@@ -17,6 +17,7 @@ gestiona los archivos de audio que ya existen.
 - Grabaciones favoritas, marcadas con una estrella, y un filtro en la barra superior que muestra
   solo esas.
 - Un comentario en cualquier grabación, visible en su ficha.
+- Una marca en las grabaciones añadidas desde la última vez que se usó la aplicación.
 - Ajustes: directorio (Storage Access Framework), formato del nombre de archivo (expresión regular
   y formatos de fecha y hora, con un ejemplo de nombre), estado de los permisos, vista inicial y
   vibración al tocar.
@@ -126,7 +127,7 @@ Cada grabación de la lista se muestra así:
 Nombre del contacto                    Foto
 ↙ Número
 💬 Comentario                                   (solo si lo tiene)
-🕒 Hora · duración                         ★    (solo en las favoritas)
+🕒 Hora · duración                 Nueva   ★    («Nueva» si lo es, ★ en las favoritas)
 📄 Tipo de archivo · tamaño                     (solo tras tocar la ficha)
 ─────────────────────────────────────────────   (línea y barra solo tras tocar la ficha)
  ▶   Llamar   Contacto   ☆   💬   Compartir   Eliminar
@@ -212,6 +213,18 @@ El reproductor es un panel fijo en la parte inferior mientras hay una grabación
   al volver a seleccionar la carpeta. Eliminar una grabación desde la aplicación borra su
   comentario.
 
+### Grabaciones nuevas
+
+- Una grabación es nueva cuando su archivo se escribió después de la última vez que saliste de la
+  aplicación (si el almacenamiento no da esa fecha, se usa la del nombre del archivo). Su ficha
+  muestra la etiqueta «Nueva» en la línea de la hora y, en la vista por contacto, el recuento de
+  cada uno indica cuántas son nuevas.
+- Las marcas se mantienen hasta que sales de la aplicación y vuelves a entrar. Las grabaciones que
+  llegan mientras está abierta también se marcan.
+- Cuenta cualquier salida, también llamar, compartir con otra aplicación o apagar la pantalla.
+  Girar la pantalla o ir a los ajustes de la aplicación, no.
+- La primera vez que se usa la aplicación no se marca nada de lo que ya hay.
+
 ### Vista por contacto
 
 El icono de la barra superior cambia entre todas las grabaciones y la lista de contactos y números,
@@ -223,7 +236,7 @@ así:
 ```
 Nombre del contacto            Foto
 Números
-3 grabaciones
+3 grabaciones · 1 nueva     (la segunda parte solo si hay alguna nueva)
 Última: fecha
 ```
 

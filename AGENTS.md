@@ -140,8 +140,9 @@ Do not reopen these. Ask before changing any of them.
   neither bold nor accented; then the comment, if any (see *Comments*), 12 dp below the number;
   line 3 "time · duration" after a clock icon (same size as the arrow), 12 dp below the comment or
   else the number, the duration **with unit symbols** ("4 min 3 s", zero units omitted; full words
-  only for screen readers); line 4, only while the action bar is shown, "file type · size" after a
-  file icon (extension in upper case, locale-aware size; what is unknown is left out); action bar,
+  only for screen readers), with the "New" pill at its right end when new (see *New recordings*);
+  line 4, only while the action bar is shown, "file type · size" after a file icon
+  (extension in upper case, locale-aware size; what is unknown is left out); action bar,
   under a horizontal divider that shows and hides with it, hidden by default (play/pause, call, all
   the recordings of the contact or number, favorite, comment, share, delete, icon only, aligned
   right, wrapping when they do not fit; no 3-dot menu). Call: `CALL_PHONE` is requested on tap
@@ -169,6 +170,15 @@ Do not reopen these. Ask before changing any of them.
   blank removes it. Stored by file name (`CommentsRepository`, DataStore, one entry per comment);
   removed only when the recording is deleted from the app: no automatic purge, as with favorites.
   The search looks into them.
+- New recordings: new = the file's modification time (else the start time of its name, in the
+  system zone) is strictly later than the moment the app was last left. Leaving = the activity
+  stops other than for a configuration change: any exit counts, also calling, sharing to another
+  app or turning the screen off; rotating and visiting the app's Settings screen do not. Marks
+  last until the app is left and entered again (no grace period) and also reach recordings that
+  arrive while it is open. First run (nothing stored): counted from that opening. Stored by
+  `LastAccessRepository` (DataStore). A recording shows a "New" pill on its time line, before the
+  favorite star; a caller's count reads "5 recordings · 2 new", counting what it shows. Nothing in
+  the player.
 - Multiple selection: a long press on a card enters it (folding any open bar); tap or long press
   toggles; no action bar and no playback from cards; unselecting the last one, ✕ or system back
   leaves it. Top bar: ✕, "N selected" and delete (the only action for now) instead of refresh and
@@ -180,10 +190,11 @@ Do not reopen these. Ask before changing any of them.
   destination, so switching never reloads or cuts playback. Grouping by contact (`lookupKey`) when
   contacts can be read; by equivalent numbers otherwise and for numbers without contact. Callers
   are ordered by their latest recording. A caller's card is an `OutlinedCard` with the same
-  margins and highlight as the recordings; it shows name, numbers, recordings count and latest
-  date, one per line; the name (or number if no contact) is bold, in the accent colour when the card
-  is highlighted by the player; the numbers below have the same text style but are neither, with
-  12 dp between them and the count; the photo is at the top right, as in the recordings list. A
+  margins and highlight as the recordings; it shows name, numbers, recordings count (with the new
+  ones, see *New recordings*) and latest date, one per line; the name (or number if no
+  contact) is bold, in the accent colour when the card is highlighted by the player; the numbers
+  below have the same text style but are neither, with 12 dp between them and the count; the
+  photo is at the top right, as in the recordings list. A
   top-bar icon switches views and stores the choice in the setting *Initial view* (default: all
   recordings), which applies when the app opens, so it opens in the last view chosen. Search is
   hidden for an open caller. A caller can also be opened from a recording card of the full list:

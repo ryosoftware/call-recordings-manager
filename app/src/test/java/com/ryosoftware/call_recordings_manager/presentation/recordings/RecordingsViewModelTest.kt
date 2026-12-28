@@ -20,6 +20,7 @@ import com.ryosoftware.call_recordings_manager.testing.FakeCallLogRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeCommentsRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeContactRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeFavoritesRepository
+import com.ryosoftware.call_recordings_manager.testing.FakeLastAccessRepository
 import com.ryosoftware.call_recordings_manager.testing.FakePermissionRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeRecordingFileRepository
 import com.ryosoftware.call_recordings_manager.testing.FakeSettingsRepository
@@ -39,6 +40,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -58,6 +60,7 @@ class RecordingsViewModelTest {
     private val player = FakeAudioPlayer()
     private val favorites = FakeFavoritesRepository()
     private val comments = FakeCommentsRepository()
+    private val lastAccess = FakeLastAccessRepository()
 
     private fun viewModel(
         defaultDispatcher: CoroutineDispatcher = mainDispatcherRule.testDispatcher,
@@ -71,6 +74,7 @@ class RecordingsViewModelTest {
         { a, b -> a == b },
         favorites,
         comments,
+        lastAccess,
     )
 
     private fun file(name: String) = audioFile(name).also { durations.known[it.id] = Duration.ofSeconds(10) }
@@ -1222,6 +1226,22 @@ class RecordingsViewModelTest {
             viewModel.onSearchQueryChange("invoice")
 
             assertEquals(listOf("1"), awaitCallers { it.callers.size == 1 }.callers.map { it.number })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the reference for new recordings is published, also when it changes`() = runTest {
+        files.listing = threeFiles()
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            loadedRecordings(this)
+            assertNull(viewModel.uiState.value.newSince)
+
+            val reference = Instant.parse("2026-12-20T10:00:00Z")
+            lastAccess.newSince.value = reference
+
+            assertEquals(reference, expectMostRecentItem().newSince)
             cancelAndIgnoreRemainingEvents()
         }
     }

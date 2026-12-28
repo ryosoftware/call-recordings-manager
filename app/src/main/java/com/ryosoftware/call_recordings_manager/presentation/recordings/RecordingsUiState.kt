@@ -7,6 +7,7 @@ import com.ryosoftware.call_recordings_manager.domain.model.DirectoryStatus
 import com.ryosoftware.call_recordings_manager.domain.model.Recording
 import com.ryosoftware.call_recordings_manager.domain.parser.PatternError
 import com.ryosoftware.call_recordings_manager.player.PlaybackError
+import java.time.Instant
 
 data class RecordingsScreenState(
     val content: RecordingsUiState = RecordingsUiState.Loading,
@@ -30,6 +31,8 @@ data class RecordingsScreenState(
     val comments: Map<String, String> = emptyMap(),
     /** Recording whose comment dialog is open. */
     val editingComment: Recording? = null,
+    /** Recordings written after this moment are marked as new; null while unknown. */
+    val newSince: Instant? = null,
 ) {
     val isSelecting: Boolean get() = selectedIds.isNotEmpty()
 }

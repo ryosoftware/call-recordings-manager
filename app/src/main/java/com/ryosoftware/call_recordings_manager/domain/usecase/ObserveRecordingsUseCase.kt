@@ -144,6 +144,7 @@ class ObserveRecordingsUseCase @Inject constructor(
             startDateTime = result.value.startDateTime,
             phoneNumber = result.value.phoneNumber,
             sizeBytes = file.sizeBytes,
+            lastModifiedMillis = file.lastModifiedMillis,
         )
     }
 

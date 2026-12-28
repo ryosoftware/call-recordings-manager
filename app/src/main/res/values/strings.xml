@@ -32,6 +32,12 @@
         <item quantity="one">%d recording</item>
         <item quantity="other">%d recordings</item>
     </plurals>
+    <string name="recording_new">New</string>
+    <!-- Added to the count of a caller: "5 recordings · 2 new". -->
+    <plurals name="recordings_new_count">
+        <item quantity="one">%d new</item>
+        <item quantity="other">%d new</item>
+    </plurals>
     <plurals name="duration_hours">
         <item quantity="one">%d hour</item>
         <item quantity="other">%d hours</item>

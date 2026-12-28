@@ -14,6 +14,7 @@ recorder app. **The app does not record calls**: it only manages audio files tha
 - Multiple selection with a long press, to delete several recordings at once.
 - Favorite recordings, marked with a star, and a top-bar filter that shows only them.
 - A comment on any recording, shown on its card.
+- A mark on the recordings added since the app was last used.
 - Settings: directory (Storage Access Framework), file-name format (regular expression and date and
   time formats, with an example file name), permission status, initial view and vibration on
   touch.
@@ -121,7 +122,7 @@ Each recording in the list looks like this:
 Contact name                           Photo
 ↙ Number
 💬 Comment                                      (only if there is one)
-🕒 Time · duration                         ★    (only on favorites)
+🕒 Time · duration                   New   ★    ("New" if new, ★ on favorites)
 📄 File type · size                             (only after tapping the card)
 ─────────────────────────────────────────────   (divider and bar only after tapping the card)
     ▶   Call   Contact   ☆   💬   Share   Delete
@@ -203,6 +204,17 @@ The player is a panel fixed at the bottom while a recording is loaded:
 - Like favorites, comments are remembered by file name, so they survive selecting the folder again.
   Deleting a recording from the app removes its comment.
 
+### New recordings
+
+- A recording is new when its file was written after you last left the app (if the storage does not
+  give that time, the one in the file name is used). Its card shows a "New" label on the time line,
+  and in the view by contact the count of each caller says how many are new.
+- The marks stay until you leave the app and enter it again. Recordings that arrive while it is open
+  are marked too.
+- Any exit counts, also calling, sharing to another app or turning the screen off. Rotating the
+  screen or visiting the app's settings does not.
+- The first time the app is used, nothing already there is marked.
+
 ### View by contact
 
 The top-bar icon switches between all the recordings and the list of callers, ordered by their
@@ -213,7 +225,7 @@ view chosen. Each caller looks like this:
 ```
 Contact name            Photo
 Numbers
-3 recordings
+3 recordings · 1 new        (the second part only if any is new)
 Latest: date
 ```
 

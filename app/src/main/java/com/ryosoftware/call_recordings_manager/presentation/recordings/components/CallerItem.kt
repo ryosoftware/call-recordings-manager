@@ -33,7 +33,7 @@ import java.time.LocalDate
  * ```
  * Name            Photo
  * Numbers
- * Count
+ * Count · New       <- the second part only with a [newCount]
  * Latest: date
  * ```
  *
@@ -42,6 +42,7 @@ import java.time.LocalDate
  *
  * @param isPlaying the recording being played is one of this caller's.
  * @param isLoaded the recording in the player, playing or paused, is one of this caller's.
+ * @param newCount how many of the caller's recordings were added since the app was last accessed.
  */
 @Composable
 fun CallerItem(
@@ -51,9 +52,14 @@ fun CallerItem(
     modifier: Modifier = Modifier,
     isPlaying: Boolean = false,
     isLoaded: Boolean = false,
+    newCount: Int = 0,
 ) {
     val unknown = stringResource(R.string.caller_unknown_number)
     val title = caller.title(unknown)
+    val count = listOfNotNull(
+        pluralStringResource(R.plurals.recordings_count, caller.count, caller.count),
+        if (newCount > 0) pluralStringResource(R.plurals.recordings_new_count, newCount, newCount) else null,
+    ).joinToString(" · ")
     // Said in words too, so that the highlight does not depend on colour alone.
     val loadedState = if (isLoaded) {
         stringResource(if (isPlaying) R.string.recording_state_playing else R.string.recording_state_loaded)
@@ -104,7 +110,7 @@ fun CallerItem(
                     )
                 }
                 Text(
-                    text = pluralStringResource(R.plurals.recordings_count, caller.count, caller.count),
+                    text = count,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

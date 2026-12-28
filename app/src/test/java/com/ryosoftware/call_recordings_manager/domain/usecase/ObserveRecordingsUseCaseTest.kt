@@ -121,6 +121,18 @@ class ObserveRecordingsUseCaseTest {
     }
 
     @Test
+    fun `the modification time reaches the recording`() = runTest {
+        durations.known[first.id] = Duration.ofSeconds(30)
+        files.listing = FileListing.Files(listOf(first))
+
+        useCase(emptyFlow()).test {
+            awaitItem()
+            val loaded = awaitItem() as RecordingsState.Loaded
+            assertEquals(first.lastModifiedMillis, loaded.recordings.single().lastModifiedMillis)
+        }
+    }
+
+    @Test
     fun `empty directory is loaded with no recordings`() = runTest {
         useCase(emptyFlow()).test {
             awaitItem()

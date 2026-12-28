@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -69,7 +71,7 @@ import kotlinx.coroutines.flow.first
  * Name                      Photo
  * ↙ Number
  * Comment                           <- only with a [comment]
- * Time · Duration               ★   <- star only when [isFavorite]
+ * Time · Duration         (New) ★   <- label only when [isNew], star only when [isFavorite]
  * File type · Size                  <- only when [expanded]
  * ─────────────────────────────     <- divider and action bar, only when [expanded]
  *   ▶   Call   Caller   Favorite   Comment   Share   Delete
@@ -104,6 +106,7 @@ import kotlinx.coroutines.flow.first
  * @param comment what the user wrote about the recording, or null: cut to a few lines while the
  *   card is folded.
  * @param onEditComment the comment button of the bar was tapped.
+ * @param isNew added since the app was last accessed: marked with a label on the time line.
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
@@ -127,6 +130,7 @@ fun RecordingItem(
     onToggleFavorite: () -> Unit = {},
     comment: String? = null,
     onEditComment: () -> Unit = {},
+    isNew: Boolean = false,
 ) {
     val title = recording.contact?.displayName ?: recording.phoneNumber
     val showNumber = recording.contact != null
@@ -271,6 +275,7 @@ fun RecordingItem(
                         text = "$time · $durationText",
                         modifier = Modifier.weight(1f).clearAndSetSemantics { },
                     )
+                    if (isNew) NewLabel(Modifier.padding(start = 8.dp, end = if (isFavorite) 8.dp else 0.dp))
                     // Stays while the card is open, so that nothing moves.
                     if (isFavorite) FavoriteMark(selecting, onToggleFavorite)
                 }
@@ -326,6 +331,26 @@ fun RecordingItem(
             }
         }
     }
+}
+
+/**
+ * Pill of a recording added since the last access. No taller than the time line, so that the card
+ * does not grow with it.
+ */
+@Composable
+private fun NewLabel(modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.recording_new)
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onTertiaryContainer,
+        maxLines = 1,
+        modifier = modifier
+            // Merged into the card's announcement.
+            .clearAndSetSemantics { contentDescription = label }
+            .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
 }
 
 /** Star at the end of the time line of a favorite; tapping it removes the favorite. */

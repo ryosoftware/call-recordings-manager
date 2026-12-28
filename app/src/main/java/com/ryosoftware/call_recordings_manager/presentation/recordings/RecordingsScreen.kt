@@ -57,6 +57,7 @@ import com.ryosoftware.call_recordings_manager.domain.grouping.CallerGroup
 import com.ryosoftware.call_recordings_manager.domain.model.AppPermission
 import com.ryosoftware.call_recordings_manager.domain.model.DirectoryStatus
 import com.ryosoftware.call_recordings_manager.domain.model.Recording
+import com.ryosoftware.call_recordings_manager.domain.model.isNewSince
 import com.ryosoftware.call_recordings_manager.presentation.common.DateTimeFormatting
 import com.ryosoftware.call_recordings_manager.presentation.common.ForgetOutdatedDenial
 import com.ryosoftware.call_recordings_manager.presentation.common.noticeRes
@@ -77,6 +78,7 @@ import com.ryosoftware.call_recordings_manager.presentation.recordings.component
 import com.ryosoftware.call_recordings_manager.presentation.recordings.components.StatusMessage
 import com.ryosoftware.call_recordings_manager.presentation.recordings.components.title
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 
 @Composable
@@ -319,6 +321,7 @@ private fun RecordingsContent(
                             onToggleFavorite = onToggleFavorite,
                             comments = state.comments,
                             onEditComment = onEditComment,
+                            newSince = state.newSince,
                             onRefresh = onRefresh,
                             onHidePermissionNotice = onHidePermissionNotice,
                             permanentlyDeniedPermissions = state.permanentlyDeniedPermissions,
@@ -352,6 +355,7 @@ private fun RecordingsContent(
                             today = today,
                             listState = callersListState,
                             player = state.player,
+                            newSince = state.newSince,
                             onOpenCaller = { caller ->
                                 // Each caller opened starts at the top.
                                 callerListState.requestScrollToItem(0)
@@ -496,6 +500,7 @@ private fun RecordingsList(
     onToggleFavorite: (Recording) -> Unit,
     comments: Map<String, String>,
     onEditComment: (Recording) -> Unit,
+    newSince: Instant?,
     onRefresh: () -> Unit,
     onHidePermissionNotice: (AppPermission) -> Unit,
     permanentlyDeniedPermissions: Set<AppPermission>,
@@ -549,6 +554,7 @@ private fun RecordingsList(
                         onToggleFavorite = { onToggleFavorite(recording) },
                         comment = comments[recording.fileName],
                         onEditComment = { onEditComment(recording) },
+                        isNew = newSince != null && recording.isNewSince(newSince),
                         onPlay = { onPlayRecording(recording) },
                         // A number without digits gives nothing to dial.
                         onCall = onCall
@@ -578,6 +584,7 @@ private fun CallersList(
     today: LocalDate,
     listState: LazyListState,
     player: PlayerUiState?,
+    newSince: Instant?,
     onOpenCaller: (CallerGroup) -> Unit,
     onRefresh: () -> Unit,
     onHidePermissionNotice: (AppPermission) -> Unit,
@@ -605,6 +612,9 @@ private fun CallersList(
             ) { index, caller ->
                 // Remembered: the player ticks while a caller may hold thousands of recordings.
                 val isLoaded = remember(caller, loadedId) { caller.recordings.any { it.id == loadedId } }
+                val newCount = remember(caller, newSince) {
+                    if (newSince == null) 0 else caller.recordings.count { it.isNewSince(newSince) }
+                }
                 CallerItem(
                     caller = caller,
                     today = today,
@@ -618,6 +628,7 @@ private fun CallersList(
                     ),
                     isPlaying = isLoaded && player?.isPlaying == true,
                     isLoaded = isLoaded,
+                    newCount = newCount,
                 )
             }
         }

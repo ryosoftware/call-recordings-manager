@@ -33,6 +33,13 @@
         <item quantity="many">%d grabaciones</item>
         <item quantity="other">%d grabaciones</item>
     </plurals>
+    <string name="recording_new">Nueva</string>
+    <!-- Added to the count of a caller: "5 grabaciones · 2 nuevas". -->
+    <plurals name="recordings_new_count">
+        <item quantity="one">%d nueva</item>
+        <item quantity="many">%d nuevas</item>
+        <item quantity="other">%d nuevas</item>
+    </plurals>
     <plurals name="duration_hours">
         <item quantity="one">%d hora</item>
         <item quantity="many">%d horas</item>

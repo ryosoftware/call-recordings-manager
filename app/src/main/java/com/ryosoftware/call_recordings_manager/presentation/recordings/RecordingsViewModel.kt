@@ -18,6 +18,7 @@ import com.ryosoftware.call_recordings_manager.domain.model.Recording
 import com.ryosoftware.call_recordings_manager.domain.model.RecordingsView
 import com.ryosoftware.call_recordings_manager.domain.repository.CommentsRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.FavoritesRepository
+import com.ryosoftware.call_recordings_manager.domain.repository.LastAccessRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.SettingsRepository
 import com.ryosoftware.call_recordings_manager.domain.search.RecordingSearch
 import com.ryosoftware.call_recordings_manager.domain.usecase.DeleteRecordingUseCase
@@ -61,6 +62,7 @@ class RecordingsViewModel @Inject constructor(
     private val numberMatcher: PhoneNumberMatcher,
     private val favoritesRepository: FavoritesRepository,
     private val commentsRepository: CommentsRepository,
+    private val lastAccessRepository: LastAccessRepository,
 ) : ViewModel() {
 
     private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -192,10 +194,11 @@ class RecordingsViewModel @Inject constructor(
             isRefreshing,
             playerState,
             // Comments join here for display, past the grouping; only an active search filters by them.
+            // So does the reference for the new marks, which must not regroup the list.
             combine(
                 combine(pendingDeletion, message, ::Pair),
                 combine(favoritesRepository.favorites, favoritesOnly, ::Pair),
-                combine(commentsRepository.comments, editingComment, ::Pair),
+                combine(commentsRepository.comments, editingComment, lastAccessRepository.newSince, ::Triple),
                 ::Triple,
             ),
         ) { (content, selected), (hidden, denied), refreshing, player, (deletionAndMessage, favoritesState, commentsState) ->
@@ -206,9 +209,10 @@ class RecordingsViewModel @Inject constructor(
             }
             val (deletion, message) = deletionAndMessage
             val (favorites, only) = favoritesState
-            val (comments, editing) = commentsState
+            val (comments, editing, newSince) = commentsState
             RecordingsScreenState(
                 visible, refreshing, player, deletion, message, denied, selected, favorites, only, comments, editing,
+                newSince,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecordingsScreenState())
 

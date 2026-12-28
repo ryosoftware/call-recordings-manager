@@ -20,6 +20,7 @@ import com.ryosoftware.call_recordings_manager.data.phone.DeviceRegion
 import com.ryosoftware.call_recordings_manager.data.phone.LibPhoneNumberMatcher
 import com.ryosoftware.call_recordings_manager.data.settings.DataStoreCommentsRepository
 import com.ryosoftware.call_recordings_manager.data.settings.DataStoreFavoritesRepository
+import com.ryosoftware.call_recordings_manager.data.settings.DataStoreLastAccessRepository
 import com.ryosoftware.call_recordings_manager.data.settings.DataStoreSettingsRepository
 import com.ryosoftware.call_recordings_manager.data.storage.AudioDurationReader
 import com.ryosoftware.call_recordings_manager.data.storage.CachedAudioDurationRepository
@@ -32,11 +33,13 @@ import com.ryosoftware.call_recordings_manager.domain.repository.CallLogReposito
 import com.ryosoftware.call_recordings_manager.domain.repository.CommentsRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.ContactRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.FavoritesRepository
+import com.ryosoftware.call_recordings_manager.domain.repository.LastAccessRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.PermissionRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.RecordingFileRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.SettingsRepository
 import com.ryosoftware.call_recordings_manager.domain.repository.TimeZoneProvider
 import java.io.File
+import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
 import kotlin.time.TimeSource
@@ -53,6 +56,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindCommentsRepository(impl: DataStoreCommentsRepository): CommentsRepository
+
+    @Binds
+    abstract fun bindLastAccessRepository(impl: DataStoreLastAccessRepository): LastAccessRepository
 
     @Binds
     abstract fun bindRecordingFileRepository(impl: SafRecordingFileRepository): RecordingFileRepository
@@ -87,6 +93,10 @@ abstract class DataModule {
         /** Monotonic, to measure elapsed time regardless of clock changes. */
         @Provides
         fun provideTimeSource(): TimeSource = TimeSource.Monotonic
+
+        /** Wall-clock time, to compare with the modification times of the files. */
+        @Provides
+        fun provideClock(): Clock = Clock.systemUTC()
 
         /** DataStore requires a single instance per file in the process. */
         @Provides

@@ -1,5 +1,8 @@
 package com.ryosoftware.call_recordings_manager.presentation.recordings.components
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -62,6 +65,23 @@ class CallerItemTest {
 
         composeRule.onNodeWithText("684523524").assertIsDisplayed()
         composeRule.onNodeWithText("1 grabación").assertIsDisplayed()
+    }
+
+    @Test
+    fun newRecordingsAreCountedOnlyWhenThereAreSome() {
+        var newCount by mutableStateOf(0)
+        composeRule.setContent {
+            WithLocale(SPANISH) {
+                CallerItem(caller(null, "684523524", "930000000"), today, onClick = {}, newCount = newCount)
+            }
+        }
+        composeRule.onNodeWithText("nueva", substring = true).assertDoesNotExist()
+
+        newCount = 1
+        composeRule.onNodeWithText("2 grabaciones · 1 nueva").assertIsDisplayed()
+
+        newCount = 2
+        composeRule.onNodeWithText("2 grabaciones · 2 nuevas").assertIsDisplayed()
     }
 
     @Test

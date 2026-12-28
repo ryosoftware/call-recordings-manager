@@ -355,6 +355,20 @@ class RecordingItemTest {
     }
 
     @Test
+    fun onlyANewRecordingIsLabelledAndDescribedAsSuch() {
+        var isNew by mutableStateOf(false)
+        composeRule.setContent {
+            WithLocale(SPANISH) { RecordingItem(recording, durationsPending = false, isNew = isNew) }
+        }
+        composeRule.onNodeWithContentDescription("Nueva", useUnmergedTree = true).assertDoesNotExist()
+
+        isNew = true
+        composeRule.onNodeWithContentDescription("Nueva", useUnmergedTree = true).assertIsDisplayed()
+        // Also part of what is announced for the card.
+        composeRule.onNodeWithContentDescription("Nueva").assertIsDisplayed()
+    }
+
+    @Test
     fun callButtonCallsWhenTheBarIsShown() {
         var calls = 0
         composeRule.setContent { RecordingItem(recording, durationsPending = false, expanded = true, onCall = { calls++ }) }

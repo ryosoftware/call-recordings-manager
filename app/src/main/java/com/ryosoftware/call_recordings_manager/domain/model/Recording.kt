@@ -1,7 +1,9 @@
 package com.ryosoftware.call_recordings_manager.domain.model
 
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.Locale
 
 /**
@@ -16,6 +18,8 @@ import java.util.Locale
  * @property call the call this recording belongs to, if it could be associated unambiguously.
  * @property contact contact owning [phoneNumber], if known.
  * @property sizeBytes size of the audio file; null if the storage does not report it.
+ * @property lastModifiedMillis last modification time of the file (epoch millis); null if the
+ *   storage does not report it.
  */
 data class Recording(
     val id: String,
@@ -28,6 +32,7 @@ data class Recording(
     val call: PhoneCall? = null,
     val contact: ContactInfo? = null,
     val sizeBytes: Long? = null,
+    val lastModifiedMillis: Long? = null,
 ) {
     /** Call direction, derived from the associated call; null when there is no reliable association. */
     val callType: CallType? get() = call?.type
@@ -42,4 +47,13 @@ data class Recording(
             if (dot <= 0 || dot == fileName.lastIndex) return null
             return fileName.substring(dot + 1).uppercase(Locale.ROOT)
         }
+}
+
+/**
+ * Whether the file was written strictly after [reference]. Without a modification time, the start
+ * of the recording, read as local time of [zone], stands for it.
+ */
+fun Recording.isNewSince(reference: Instant, zone: ZoneId = ZoneId.systemDefault()): Boolean {
+    val written = lastModifiedMillis?.let(Instant::ofEpochMilli) ?: startDateTime.atZone(zone).toInstant()
+    return written.isAfter(reference)
 }
