@@ -109,7 +109,7 @@ produces a `Flow`. For each load it:
 
 `RecordingsViewModel` exposes it to the UI as a `StateFlow`, filtered by the current search.
 
-The list is reloaded when the screen is resumed, with the refresh button or pull-to-refresh, and,
+The list is reloaded when the screen is resumed, with pull-to-refresh and,
 while the screen is visible, when the recordings folder changes (the last one without a progress
 indicator, once the changes have been quiet for a second). That automatic reload relies on the
 notifications of the storage provider, which some providers may not send; the manual refresh and
@@ -147,7 +147,7 @@ Contact name                           Photo
 - The call icon only appears on devices that can make voice calls.
 - A long press on a card starts multiple selection: cards show a checkbox, a tap selects or
   unselects them, and the top bar shows the number selected, ✕ and delete (with a confirmation
-  stating how many files will be deleted) instead of refresh and settings. ✕, back or unselecting
+  stating how many files will be deleted) instead of settings. ✕, back or unselecting
   the last one leaves it. The search field is disabled meanwhile, so that no selected recording is
   hidden.
 - System back undoes one thing per press, in this order: leaves multiple selection, closes the

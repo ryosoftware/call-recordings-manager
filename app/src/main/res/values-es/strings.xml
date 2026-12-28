@@ -7,7 +7,6 @@
     <string name="action_back">Volver</string>
 
     <string name="recordings_title">Grabaciones</string>
-    <string name="action_refresh">Actualizar</string>
     <string name="action_open_settings">Abrir ajustes</string>
     <string name="action_retry">Reintentar</string>
     <string name="action_delete">Eliminar</string>

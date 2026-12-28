@@ -7,7 +7,6 @@
     <string name="action_back">Back</string>
 
     <string name="recordings_title">Recordings</string>
-    <string name="action_refresh">Refresh</string>
     <string name="action_open_settings">Open settings</string>
     <string name="action_retry">Retry</string>
     <string name="action_delete">Delete</string>

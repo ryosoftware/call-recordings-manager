@@ -369,7 +369,7 @@ class RecordingsViewModel @Inject constructor(
         viewModelScope.launch { commentsRepository.remove(listOf(recording.fileName)) }
     }
 
-    /** Manual refresh (pull-to-refresh or refresh action). */
+    /** Manual refresh (pull-to-refresh). */
     fun refresh() {
         isRefreshing.value = true
         refreshes.tryEmit(Unit)

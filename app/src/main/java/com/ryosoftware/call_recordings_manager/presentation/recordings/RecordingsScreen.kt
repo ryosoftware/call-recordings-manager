@@ -269,7 +269,6 @@ private fun RecordingsContent(
                     onToggleFavoritesOnly = onToggleFavoritesOnly,
                     onSwitchView = onSwitchView,
                     onCloseCaller = onCloseCaller,
-                    onRefresh = onRefresh,
                     onOpenSettings = onOpenSettings,
                 )
             }
@@ -387,7 +386,6 @@ private fun ListTopBar(
     onToggleFavoritesOnly: () -> Unit,
     onSwitchView: () -> Unit,
     onCloseCaller: () -> Unit,
-    onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val caller = content.openCaller
@@ -443,13 +441,6 @@ private fun ListTopBar(
                         contentDescription = stringResource(R.string.view_all),
                     )
                 }
-            }
-            // Visible alternative to pull-to-refresh, which is not discoverable or accessible.
-            IconButton(onClick = withHaptic(onRefresh)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_refresh),
-                    contentDescription = stringResource(R.string.action_refresh),
-                )
             }
             IconButton(onClick = withHaptic(onOpenSettings)) {
                 Icon(

@@ -115,7 +115,7 @@ directorio y produce un `Flow`. Para cada carga:
 
 `RecordingsViewModel` lo expone como `StateFlow` a la interfaz, filtrado por la búsqueda actual.
 
-La lista se vuelve a cargar al volver a la pantalla, con el botón de actualizar o deslizando hacia
+La lista se vuelve a cargar al volver a la pantalla, deslizando hacia
 abajo y, mientras la pantalla está visible, cuando cambia la carpeta de grabaciones (en este último
 caso sin indicador de progreso, cuando los cambios llevan un segundo sin producirse). Esa recarga
 automática depende de las notificaciones del proveedor de almacenamiento, que algunos proveedores
@@ -155,7 +155,7 @@ Nombre del contacto                    Foto
 - El icono de llamar solo aparece en dispositivos que pueden hacer llamadas de voz.
 - Una pulsación larga en una ficha inicia la selección múltiple: las fichas muestran una casilla,
   un toque las selecciona o deselecciona y la barra superior muestra cuántas hay seleccionadas, ✕ y
-  eliminar (con una confirmación que indica cuántos archivos se eliminarán) en lugar de actualizar y
+  eliminar (con una confirmación que indica cuántos archivos se eliminarán) en lugar de
   ajustes. Se sale con ✕, con atrás o deseleccionando la última. Mientras tanto el buscador está
   desactivado, para que no se oculte ninguna grabación seleccionada.
 - El botón atrás del sistema deshace una cosa en cada pulsación, en este orden: sale de la
